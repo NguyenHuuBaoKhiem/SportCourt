@@ -1,0 +1,28 @@
+@model IReadOnlyList<Sport>
+
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<section class="py-5 text-center">
+    <h1 class="display-5 fw-semibold">SportCourt</h1>
+    <p class="lead text-muted">Quản lý và đặt sân thể thao</p>
+    <p class="text-muted">Khung dự án đã kết nối SQL Server. Các chức năng đặt sân và quản lý sẽ được phát triển trên từng branch.</p>
+</section>
+
+<section class="pb-5">
+    <h2 class="h4 mb-3">Môn thể thao</h2>
+    <div class="row g-3">
+        @foreach (var sport in Model)
+        {
+            <div class="col-6 col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3 class="h5 mb-0">@sport.Name</h3>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+

@@ -1,0 +1,104 @@
+using Microsoft.EntityFrameworkCore;
+using SportCourt.Web.Models;
+
+namespace SportCourt.Web.Data;
+
+public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) : DbContext(options)
+{
+    public DbSet<Sport> Sports => Set<Sport>();
+    public DbSet<Court> Courts => Set<Court>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<StaffUser> StaffUsers => Set<StaffUser>();
+    public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<CourtBlock> CourtBlocks => Set<CourtBlock>();
+    public DbSet<CourtOpeningHour> CourtOpeningHours => Set<CourtOpeningHour>();
+    public DbSet<CourtImage> CourtImages => Set<CourtImage>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Sport>(e =>
+        {
+            e.ToTable("Sports", "dbo");
+            e.Property(x => x.Code).HasMaxLength(30).IsUnicode(false);
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+        modelBuilder.Entity<Court>(e =>
+        {
+            e.ToTable("Courts", "dbo");
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.Location).HasMaxLength(255);
+            e.Property(x => x.ImageUrl).HasMaxLength(1000);
+            e.Property(x => x.HourlyRate).HasPrecision(12, 2);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.CreatedAt).HasPrecision(0);
+            e.HasOne<Sport>().WithMany().HasForeignKey(x => x.SportId);
+        });
+        modelBuilder.Entity<Customer>(e =>
+        {
+            e.ToTable("Customers", "dbo");
+            e.Property(x => x.FullName).HasMaxLength(120);
+            e.Property(x => x.Phone).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.Email).HasMaxLength(255);
+            e.Property(x => x.CreatedAt).HasPrecision(0);
+            e.HasIndex(x => x.Phone).IsUnique();
+        });
+        modelBuilder.Entity<StaffUser>(e =>
+        {
+            e.ToTable("StaffUsers", "dbo");
+            e.Property(x => x.UserName).HasMaxLength(100);
+            e.Property(x => x.PasswordHash).HasMaxLength(500);
+            e.Property(x => x.DisplayName).HasMaxLength(120);
+            e.Property(x => x.CreatedAt).HasPrecision(0);
+            e.HasIndex(x => x.UserName).IsUnique();
+        });
+        modelBuilder.Entity<Booking>(e =>
+        {
+            e.ToTable("Bookings", "dbo");
+            e.Property(x => x.BookingCode).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.StartsAt).HasPrecision(0);
+            e.Property(x => x.EndsAt).HasPrecision(0);
+            e.Property(x => x.TotalAmount).HasPrecision(12, 2);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.CreatedAt).HasPrecision(0);
+            e.HasIndex(x => x.BookingCode).IsUnique();
+            e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId);
+        });
+        modelBuilder.Entity<Payment>(e =>
+        {
+            e.ToTable("Payments", "dbo");
+            e.Property(x => x.Amount).HasPrecision(12, 2);
+            e.Property(x => x.Method).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.PaidAt).HasPrecision(0);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId);
+        });
+        modelBuilder.Entity<CourtBlock>(e =>
+        {
+            e.ToTable("CourtBlocks", "dbo");
+            e.Property(x => x.StartsAt).HasPrecision(0);
+            e.Property(x => x.EndsAt).HasPrecision(0);
+            e.Property(x => x.Reason).HasMaxLength(255);
+            e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
+        });
+        modelBuilder.Entity<CourtOpeningHour>(e =>
+        {
+            e.ToTable("CourtOpeningHours", "dbo");
+            e.Property(x => x.OpensAt).HasPrecision(0);
+            e.Property(x => x.ClosesAt).HasPrecision(0);
+            e.HasIndex(x => new { x.CourtId, x.DayOfWeek }).IsUnique();
+            e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
+        });
+        modelBuilder.Entity<CourtImage>(e =>
+        {
+            e.ToTable("CourtImages", "dbo");
+            e.Property(x => x.ImageUrl).HasMaxLength(1000);
+            e.Property(x => x.AltText).HasMaxLength(200);
+            e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
+        });    }
+}
+
+

@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using SportCourt.Web.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+    builder.Configuration.AddEnvironmentVariables();
+}
+
+var connectionString = builder.Configuration.GetConnectionString("SportCourt")
+    ?? throw new InvalidOperationException(
+        "Missing ConnectionStrings:SportCourt. Copy appsettings.Local.example.json to appsettings.Local.json and set your local SQL password.");
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddDbContext<SportCourtDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseRouting();
+app.UseAuthorization();
+app.MapStaticAssets();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.Run();
+

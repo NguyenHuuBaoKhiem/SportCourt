@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản lý SportCourt</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="navbar bg-dark" data-bs-theme="dark">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">Quản lý SportCourt</span>
+            <a class="btn btn-outline-light btn-sm" asp-controller="Home" asp-action="Index">Trang khách</a>
+        </div>
+    </header>
+    <main class="container py-4" role="main">
+        @RenderBody()
+    </main>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

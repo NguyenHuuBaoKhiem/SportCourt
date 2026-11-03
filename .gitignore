@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+.env
+src/SportCourt.Web/appsettings.Local.json
+

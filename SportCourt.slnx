@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SportCourt.Web/SportCourt.Web.csproj" />
+  </Folder>
+</Solution>
