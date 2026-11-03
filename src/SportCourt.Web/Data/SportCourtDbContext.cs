@@ -98,7 +98,13 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
             e.Property(x => x.ImageUrl).HasMaxLength(1000);
             e.Property(x => x.AltText).HasMaxLength(200);
             e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
-        });    }
+        });
+
+        modelBuilder.Entity<Sport>().HasData(
+            new Sport { Id = 1, Code = "football", Name = "Bóng đá" },
+            new Sport { Id = 2, Code = "volleyball", Name = "Bóng chuyền" },
+            new Sport { Id = 3, Code = "basketball", Name = "Bóng rổ" },
+            new Sport { Id = 4, Code = "pickleball", Name = "Pickleball" },
+            new Sport { Id = 5, Code = "badminton", Name = "Cầu lông" });
+    }
 }
-
-

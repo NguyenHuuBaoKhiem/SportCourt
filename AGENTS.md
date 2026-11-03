@@ -6,7 +6,7 @@
 ## Công nghệ
 - ASP.NET Core MVC, C#, .NET 10, Visual Studio Community.
 - Razor Views và Bootstrap cho giao diện.
-- SQL Server Express cục bộ. Schema ban đầu tại `database/schema.sql`; cách chạy và kết nối tại `database/README.md`.
+- SQL Server Express trong Docker. EF Core Migrations là nguồn cập nhật schema; cách chạy và kết nối tại `database/README.md`.
 - Entity Framework Core với `Microsoft.EntityFrameworkCore.SqlServer`.
 - Chỉ dùng công cụ và thư viện miễn phí; không thêm dịch vụ trả phí.
 
@@ -15,7 +15,7 @@
 - `Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` là giá đã chốt. Dùng `decimal` cho tiền, `DateTimeOffset` cho thời gian.
 - Đơn `cancelled` không chiếm lịch. Khi đặt hoặc đổi giờ, dùng transaction Serializable để kiểm tra trùng `Bookings` và `CourtBlocks`; kiểm tra sân active.
 - Khách tra cứu đơn bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên phải băm, không lưu mật khẩu thuần.
-- Chỉ một người được sửa model/DbContext và tạo migration chung. Không chạy migration tạo lại các bảng đã tạo bằng `schema.sql`.
+- Chỉ một người được sửa model/DbContext và tạo migration chung từ `main` mới nhất. Migration `InitialCreate` tạo 9 bảng và seed 5 môn trên máy mới. Database cũ tạo bằng `schema.sql` phải chạy `database/baseline_existing.sql` trước khi dùng `dotnet ef database update`. Không để các branch tự tạo migration song song.
 
 ## Chia việc và branch
 | Branch | Phạm vi sở hữu |
@@ -35,10 +35,10 @@ Mỗi người làm giao diện, controller và xử lý dữ liệu của phầ
 - Không cài phần mềm, thay đổi dịch vụ hệ thống, biến môi trường toàn máy hoặc cấu hình Git toàn cục. Chỉ thao tác ngoài phạm vi repo SportCourt và Docker của dự án khi người dùng **ra lệnh rõ ràng** cho đúng hành động và tài nguyên đó; không suy ra quyền này từ yêu cầu chung. Nếu chưa có lệnh rõ ràng, dừng và trình bày đường dẫn/tài nguyên cần dùng để người dùng quyết định.
 - Khi kiểm tra Git, chỉ dùng repo SportCourt và remote của repo này. Không đọc hoặc sửa repo khác. Các file chứa mật khẩu như `.env` và `appsettings.Local.json` chỉ dùng cục bộ, không in nội dung hoặc đưa vào commit.
 
-## Quy trình làm việc bắt buộc với Codex
-1. Đầu tiên đọc mã nguồn, tài liệu và trạng thái Git cần thiết. Thao tác chỉ đọc được làm ngay.
-2. Trước bất kỳ thao tác **thêm, sửa hoặc xóa** file/thư mục, trình bày kế hoạch ngắn cho người dùng: mục đích, đường dẫn dự kiến bị tác động, nội dung thay đổi và cách kiểm tra.
-3. **Chờ người dùng đồng ý rõ ràng** rồi mới thực hiện. Yêu cầu làm tính năng chung chung không phải sự đồng ý cho mọi thay đổi file. Nếu phát sinh file ngoài danh sách đã duyệt, hỏi lại.
-4. Không tự chạy lệnh tạo/sửa/xóa file, lệnh sinh mã, migration, format tự ghi hoặc thao tác Git làm thay đổi branch/commit khi chưa được duyệt. Sửa `AGENTS.md` và schema cũng theo quy tắc này.
-5. Sau khi được duyệt, chỉ thao tác trong phạm vi đã duyệt; kiểm tra và báo file đã thay đổi, cách kiểm tra, điểm còn thiếu. Không tự push hoặc merge nếu người dùng chưa yêu cầu rõ.
-6. Nếu người dùng từ chối hoặc chưa trả lời, dừng thao tác ghi và tiếp tục phân tích hoặc đề xuất bằng văn bản.
+## Quy trình làm việc với Codex
+1. Khi người dùng giao việc trong SportCourt, coi đó là quyền thực hiện các bước thông thường cần để hoàn thành việc đó trong repo và Docker của dự án: đọc, thêm/sửa file, sinh mã, format, cài gói phụ thuộc miễn phí cho project, build, chạy test, chạy web và kiểm tra database. Không hỏi lại cho từng file hoặc từng lệnh; thông báo ngắn kế hoạch rồi tự làm.
+2. Có thể tạo và áp dụng migration **không làm mất dữ liệu** trên database phát triển SportCourtManager khi cần cho nhiệm vụ đã giao. Trước khi sửa schema chung, kiểm tra quy tắc chỉ một người phụ trách migration và tránh xung đột với branch khác.
+3. Có thể tạo branch và commit thay đổi của nhiệm vụ trong repo SportCourt sau khi kiểm tra. Chỉ push, merge vào main, xóa branch, viết lên dịch vụ bên ngoài hoặc công bố kết quả khi người dùng yêu cầu rõ.
+4. Chỉ hỏi trước những việc quan trọng: xóa/ghi đè dữ liệu hoặc volume; migration phá hủy dữ liệu; reset/force push; thao tác ngoài repo hoặc Docker của dự án; dùng dịch vụ có phí; đưa bí mật hoặc dữ liệu riêng tư ra ngoài. Nêu rõ tác động và chờ đồng ý cho đúng hành động đó.
+5. Nếu cần thông tin mà repo và môi trường không có, hỏi ngắn gọn; tiếp tục phần độc lập trong khi chờ. Không hỏi lại quyền đã được người dùng cấp trong cuộc trò chuyện.
+6. Sau khi làm, báo file đã thay đổi, cách đã kiểm tra và điểm còn thiếu. Tuân thủ mọi yêu cầu phê duyệt bắt buộc của môi trường chạy; tài liệu này không tự cấp quyền vượt qua sandbox hoặc chính sách hệ thống.
