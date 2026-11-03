@@ -93,5 +93,3 @@ ALTER TABLE dbo.Payments ADD CONSTRAINT CK_Payments_Method
         }
     }
 }
-
-
