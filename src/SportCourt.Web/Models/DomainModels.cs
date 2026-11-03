@@ -90,3 +90,18 @@ public class CourtImage
     public string? AltText { get; set; }
     public int SortOrder { get; set; }
 }
+
+public class VnpayPaymentAttempt
+{
+    public int Id { get; set; }
+    public int BookingId { get; set; }
+    public int? PaymentId { get; set; }
+    public string TxnRef { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = "pending";
+    public string? GatewayTransactionNo { get; set; }
+    public string? ResponseCode { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
+}

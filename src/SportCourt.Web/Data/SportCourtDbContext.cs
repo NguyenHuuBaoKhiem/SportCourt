@@ -14,6 +14,7 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
     public DbSet<CourtBlock> CourtBlocks => Set<CourtBlock>();
     public DbSet<CourtOpeningHour> CourtOpeningHours => Set<CourtOpeningHour>();
     public DbSet<CourtImage> CourtImages => Set<CourtImage>();
+    public DbSet<VnpayPaymentAttempt> VnpayPaymentAttempts => Set<VnpayPaymentAttempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -98,6 +99,23 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
             e.Property(x => x.ImageUrl).HasMaxLength(1000);
             e.Property(x => x.AltText).HasMaxLength(200);
             e.HasOne<Court>().WithMany().HasForeignKey(x => x.CourtId);
+        });
+
+        modelBuilder.Entity<VnpayPaymentAttempt>(e =>
+        {
+            e.ToTable("VnpayPaymentAttempts", "dbo");
+            e.Property(x => x.TxnRef).HasMaxLength(100).IsUnicode(false);
+            e.Property(x => x.Amount).HasPrecision(12, 2);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.GatewayTransactionNo).HasMaxLength(50).IsUnicode(false);
+            e.Property(x => x.ResponseCode).HasMaxLength(10).IsUnicode(false);
+            e.Property(x => x.CreatedAt).HasPrecision(0);
+            e.Property(x => x.ExpiresAt).HasPrecision(0);
+            e.Property(x => x.CompletedAt).HasPrecision(0);
+            e.HasIndex(x => x.TxnRef).IsUnique();
+            e.HasIndex(x => x.PaymentId).IsUnique().HasFilter("[PaymentId] IS NOT NULL");
+            e.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<Sport>().HasData(

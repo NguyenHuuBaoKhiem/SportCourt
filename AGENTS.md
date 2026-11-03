@@ -8,14 +8,15 @@
 - Razor Views và Bootstrap cho giao diện.
 - SQL Server Express trong Docker. EF Core Migrations là nguồn cập nhật schema; cách chạy và kết nối tại `database/README.md`.
 - Entity Framework Core với `Microsoft.EntityFrameworkCore.SqlServer`.
+- Thanh toán cọc dự kiến dùng VNPay Sandbox; ngrok gói miễn phí tạo HTTPS công khai để thử ReturnUrl/IPN trước khi triển khai. Không lưu khóa bí mật trong Git.
 - Chỉ dùng công cụ và thư viện miễn phí; không thêm dịch vụ trả phí.
 
 ## Database và nghiệp vụ
-- 9 bảng: `Sports`, `Courts`, `Customers`, `StaffUsers`, `Bookings`, `Payments`, `CourtBlocks`, `CourtOpeningHours`, `CourtImages`.
+- 10 bảng: `Sports`, `Courts`, `Customers`, `StaffUsers`, `Bookings`, `Payments`, `CourtBlocks`, `CourtOpeningHours`, `CourtImages`, `VnpayPaymentAttempts`.
 - `Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` là giá đã chốt. Dùng `decimal` cho tiền, `DateTimeOffset` cho thời gian.
 - Đơn `cancelled` không chiếm lịch. Khi đặt hoặc đổi giờ, dùng transaction Serializable để kiểm tra trùng `Bookings` và `CourtBlocks`; kiểm tra sân active.
 - Khách tra cứu đơn bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên phải băm, không lưu mật khẩu thuần.
-- Chỉ một người được sửa model/DbContext và tạo migration chung từ `main` mới nhất. Migration `InitialCreate` tạo 9 bảng và seed 5 môn trên máy mới. Database cũ tạo bằng `schema.sql` phải chạy `database/baseline_existing.sql` trước khi dùng `dotnet ef database update`. Không để các branch tự tạo migration song song.
+- Chỉ một người được sửa model/DbContext và tạo migration chung từ `main` mới nhất. Migration `InitialCreate` tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng giao dịch cọc trên máy mới. Database cũ tạo bằng `schema.sql` phải chạy `database/baseline_existing.sql` trước khi dùng `dotnet ef database update`. Không để các branch tự tạo migration song song.
 
 ## Chia việc và branch
 | Branch | Phạm vi sở hữu |
