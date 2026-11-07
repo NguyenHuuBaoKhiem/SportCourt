@@ -47,19 +47,21 @@ Seed 5 môn hiện nằm trong `InitialCreate` với ID cố định 1–5; EF c
 
 ## Quy tắc dữ liệu
 
-`Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` lưu giá đã chốt. Khách tra cứu bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên chỉ lưu dạng hash. Dùng `DateTimeOffset` cho thời gian, `decimal` cho tiền. Khi đặt hoặc đổi giờ, dùng transaction `Serializable` để kiểm tra sân hoạt động, lịch khóa và đơn chưa hủy; hai khoảng giao nhau khi `existing.StartsAt < requested.EndsAt && existing.EndsAt > requested.StartsAt`. Ngày không có `CourtOpeningHours` được xem là đóng cửa.
+`Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` lưu giá đã chốt. Khách tra cứu bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên chỉ lưu dạng hash. Dùng `DateTimeOffset` cho thời gian, `decimal` cho tiền. Khi đặt hoặc đổi giờ, dùng transaction `Serializable` để kiểm tra sân hoạt động, lịch khóa và đơn chưa hủy; hai khoảng giao nhau khi `existing.StartsAt < requested.EndsAt && existing.EndsAt > requested.StartsAt`. Lịch cố định 06:00–22:00 hằng ngày chia thành ô 1 giờ cho mọi sân. Khi tạo sân, hệ thống tạo dữ liệu `CourtOpeningHours` mặc định; không có màn hình để nhân viên tạo/sửa lịch mở cửa. Khách được chọn nhiều ô liên tiếp. Chỉ các ô có đơn hiệu lực hoặc `CourtBlocks` mới không thể đặt.
 
 ## Kế hoạch thanh toán cọc bằng VNPay Sandbox
 
-Đã chuẩn bị database, **chưa triển khai mã gọi VNPay hoặc callback**. `Payments` ghi khoản tiền đã nhận; `VnpayPaymentAttempts` lưu từng lần thử với `TxnRef` duy nhất, số tiền cọc, trạng thái, mã phản hồi và liên kết tùy chọn tới khoản tiền đã ghi nhận. Không lưu dữ liệu thẻ. Chính sách số tiền cọc và thời hạn giữ chỗ sẽ được chốt khi làm chức năng đặt sân.
+Đã triển khai trang `/Payments`, mã gọi VNPay Sandbox và các callback. `Payments` ghi khoản tiền đã nhận; `VnpayPaymentAttempts` lưu từng lần thử với `TxnRef` duy nhất, số tiền cọc, trạng thái, mã phản hồi và liên kết tùy chọn tới khoản tiền đã ghi nhận. Không lưu dữ liệu thẻ. Quy ước bản demo: cọc bằng `Ceiling(Bookings.TotalAmount * 0.30)` VND và giữ ô 15 phút kể từ `Bookings.CreatedAt`. Web kiểm tra đơn quá hạn mỗi 30 giây.
 
-Luồng dự kiến: tạo đơn `pending` và lần thử cọc; chuyển khách tới VNPay Sandbox; VNPay đưa trình duyệt về `ReturnUrl` và gọi IPN tới máy chủ. Máy chủ kiểm tra chữ ký, `TxnRef`, số tiền, trạng thái; chỉ IPN hợp lệ mới ghi `Payments` với `Method = vnpay` và xác nhận đơn trong transaction. Callback lặp phải xử lý idempotent; thất bại hoặc quá hạn thì hủy đơn chờ và nhả lịch. `ReturnUrl` chỉ hiển thị kết quả cho khách, không tự xác nhận thanh toán.
+Luồng hiện tại: tạo đơn `pending`, khách bấm Thanh toán cọc và hệ thống tạo lần thử cọc; chuyển khách tới VNPay Sandbox; VNPay đưa trình duyệt về `/Payments/VnpayReturn` và gọi `/Payments/VnpayIpn` tới máy chủ. Máy chủ kiểm tra chữ ký, `TxnRef`, số tiền, trạng thái; chỉ IPN hợp lệ mới ghi `Payments` với `Method = vnpay` và xác nhận đơn trong transaction. Callback lặp không ghi thêm tiền; thất bại hoặc quá 15 phút thì hủy đơn chờ và nhả ô. Thanh toán thành công đến muộn được ghi nhận để đối soát, nhưng đơn đã hủy không được tự xác nhận lại. ReturnUrl chỉ hiển thị trạng thái đã lưu.
 
 ### Chạy thử callback trước khi deploy
 
-1. Tạo tài khoản VNPay Sandbox và tài khoản ngrok Free. Lấy `TmnCode` và `HashSecret` từ VNPay; giữ trong cấu hình cục bộ hoặc .NET User Secrets, không commit lên Git.
+1. Tạo tài khoản VNPay Sandbox và tài khoản ngrok Free. Lấy `TmnCode` và `HashSecret` từ VNPay; giữ trong `appsettings.Local.json` hoặc .NET User Secrets, không commit lên Git. Điền `Vnpay:TmnCode`, `Vnpay:HashSecret`, `Vnpay:ReturnUrl` và `Vnpay:QueryIpAddress` theo file mẫu. `QueryIpAddress` là IP công khai của máy chủ gửi yêu cầu QueryDR, không phải `127.0.0.1`.
 2. Chạy web bằng profile HTTP tại `http://localhost:5272`. Sau khi cài ngrok và cấu hình authtoken trên **máy cá nhân**, chạy `ngrok http 5272`. Ngrok cung cấp một địa chỉ HTTPS công khai dạng `https://<ten>.ngrok-free.app` trên gói Free.
-3. Đặt `PublicBaseUrl` bằng địa chỉ HTTPS này; cấu hình `ReturnUrl = <PublicBaseUrl>/payments/vnpay/return` và IPN URL `= <PublicBaseUrl>/payments/vnpay/ipn` trong cấu hình sandbox theo hướng dẫn VNPay. Hai route này là thiết kế dự kiến, chưa có trong web.
+3. Đặt `Vnpay:ReturnUrl = <PublicBaseUrl>/Payments/VnpayReturn` trong cấu hình cục bộ. Đăng nhập VNPayGW SIT Testing và cấu hình IPN URL của đúng TMN Code là `<PublicBaseUrl>/Payments/VnpayIpn`.
 4. Tạo thanh toán thử, kiểm tra cả trả về trình duyệt và IPN. Đổi `PublicBaseUrl` và cấu hình IPN nếu địa chỉ ngrok thay đổi. Giữ web và ngrok cùng chạy trong lúc thử.
+
+QueryDR chỉ là đường đối soát dự phòng. Mã tạo yêu cầu và kiểm tra chữ ký đã có, nhưng VNPay Sandbox hiện trả `vnp_ResponseCode=99` trong các lần thử với giao dịch đã thanh toán; không coi QueryDR là đã kiểm chứng. Nếu gặp trường hợp này, giữ nguyên dữ liệu thanh toán và đối chiếu với VNPay. Khi triển khai trên máy khác hoặc domain khác, cập nhật `QueryIpAddress` theo IP công khai của máy chủ gửi API.
 
 VNPay Sandbox chỉ dành cho giao dịch thử nghiệm. Ngrok Free có giới hạn sử dụng; khi triển khai thật cần domain HTTPS và thông tin merchant production riêng. Không dùng ngrok như hạ tầng production.

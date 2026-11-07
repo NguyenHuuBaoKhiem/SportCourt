@@ -1,0 +1,61 @@
+@model SportCourt.Web.Models.Payments.DepositPageModel
+@{
+    ViewData["Title"] = "Thanh toán cọc";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Thanh toán cọc sân</h1>
+        <p class="text-muted">Nhập mã đơn và số điện thoại đã dùng khi đặt sân để xem khoản cọc.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert alert-info" role="status">@Model.Message</div>
+        }
+
+        <form asp-controller="Deposit" asp-action="Lookup" method="post" class="card card-body mb-4">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="BookingCode" class="form-label">Mã đơn</label>
+                <input asp-for="BookingCode" class="form-control" maxlength="30" required autocomplete="off" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                <input asp-for="Phone" class="form-control" maxlength="20" required autocomplete="tel" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Tra cứu khoản cọc</button>
+        </form>
+
+        @if (Model.Summary is { } summary)
+        {
+            <section class="card card-body" aria-label="Thông tin thanh toán">
+                <h2 class="h5">Đơn @summary.BookingCode</h2>
+                <dl class="row mb-3">
+                    <dt class="col-sm-5">Trạng thái đơn</dt>
+                    <dd class="col-sm-7">@summary.BookingStatus</dd>
+                    <dt class="col-sm-5">Tổng tiền</dt>
+                    <dd class="col-sm-7">@summary.TotalAmount.ToString("N0") đ</dd>
+                    <dt class="col-sm-5">Tiền cọc 30%</dt>
+                    <dd class="col-sm-7">@summary.DepositAmount.ToString("N0") đ</dd>
+                    <dt class="col-sm-5">Đã thanh toán</dt>
+                    <dd class="col-sm-7">@summary.PaidAmount.ToString("N0") đ</dd>
+                    <dt class="col-sm-5">Còn lại</dt>
+                    <dd class="col-sm-7">@summary.RemainingAmount.ToString("N0") đ</dd>
+                </dl>
+                @if (summary.CanStartDeposit)
+                {
+                    <form asp-controller="Deposit" asp-action="Start" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="BookingCode" />
+                        <input type="hidden" asp-for="Phone" />
+                        <button type="submit" class="btn btn-primary">Thanh toán cọc qua VNPay Sandbox</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Đơn chưa đủ điều kiện bắt đầu thanh toán cọc hoặc đang chờ VNPay xác nhận.</p>
+                }
+            </section>
+        }
+    </div>
+</div>
