@@ -1,0 +1,25 @@
+@model BookingSummaryViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chi tiết đơn";
+}
+<a asp-action="Index" class="link-success">← Danh sách đơn</a>
+<h1 class="h3 text-success mt-3">Đơn @Model.BookingCode</h1>
+@if (TempData["BookingMessage"] is string message) { <div class="alert alert-info">@message</div> }
+<dl class="row">
+    <dt class="col-sm-3">Khách</dt><dd class="col-sm-9">@Model.CustomerName · @Model.Phone</dd>
+    <dt class="col-sm-3">Sân</dt><dd class="col-sm-9">@Model.CourtName</dd>
+    <dt class="col-sm-3">Giờ chơi</dt><dd class="col-sm-9">@Model.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")–@Model.EndsAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@Model.Status</dd>
+    <dt class="col-sm-3">Tổng tiền</dt><dd class="col-sm-9">@Model.TotalAmount.ToString("N0") đ</dd>
+    <dt class="col-sm-3">Đã thu</dt><dd class="col-sm-9">@Model.PaidAmount.ToString("N0") đ</dd>
+    <dt class="col-sm-3">Còn thiếu</dt><dd class="col-sm-9">@Math.Max(0, Model.TotalAmount - Model.PaidAmount).ToString("N0") đ</dd>
+</dl>
+@if (Model.Status == "pending" && Model.PaidAmount == 0 && !Model.HasPendingAttempt)
+{
+    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button class="btn btn-outline-danger" type="submit">Hủy đơn</button></form>
+}
+@if (Model.Status == "confirmed" && Model.EndsAt <= DateTimeOffset.UtcNow && Model.PaidAmount >= Model.TotalAmount)
+{
+    <form asp-action="Complete" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button class="btn btn-success" type="submit">Hoàn thành</button></form>
+}

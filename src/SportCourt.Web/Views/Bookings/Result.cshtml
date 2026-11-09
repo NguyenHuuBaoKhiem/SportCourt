@@ -1,0 +1,31 @@
+@model BookingSummaryViewModel
+@{
+    ViewData["Title"] = "Đặt sân thành công";
+    var start = Model.StartsAt.ToOffset(TimeSpan.FromHours(7));
+    var end = Model.EndsAt.ToOffset(TimeSpan.FromHours(7));
+    var expiry = Model.ExpiresAt.ToOffset(TimeSpan.FromHours(7));
+}
+<div class="py-4">
+    <h1 class="h3 text-success">Đã tạo đơn đặt sân</h1>
+    <div class="card border-success shadow-sm"><div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Mã đơn</dt><dd class="col-sm-8 fw-bold">@Model.BookingCode</dd>
+            <dt class="col-sm-4">Sân</dt><dd class="col-sm-8">@Model.CourtName</dd>
+            <dt class="col-sm-4">Thời gian</dt><dd class="col-sm-8">@start.ToString("dd/MM/yyyy HH:mm")–@end.ToString("HH:mm")</dd>
+            <dt class="col-sm-4">Tổng tiền</dt><dd class="col-sm-8">@Model.TotalAmount.ToString("N0") đ</dd>
+            <dt class="col-sm-4">Tiền cọc (30%)</dt><dd class="col-sm-8">@Model.Deposit.ToString("N0") đ</dd>
+            <dt class="col-sm-4">Giữ chỗ đến</dt><dd class="col-sm-8">@expiry.ToString("dd/MM/yyyy HH:mm")</dd>
+            <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8">@Model.Status</dd>
+        </dl>
+    </div></div>
+    @if (Model.Status == "pending")
+    {
+        <form action="/Payments/Start" method="post" class="mt-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="BookingCode" value="@Model.BookingCode" />
+            <input type="hidden" name="Phone" value="@Model.Phone" />
+            <button class="btn btn-success" type="submit">Thanh toán cọc</button>
+        </form>
+    }
+    <p class="small text-muted mt-3">Hãy lưu mã đơn. Bạn cần mã đơn và số điện thoại để tra cứu lại.</p>
+</div>

@@ -1,0 +1,19 @@
+@model AdminBookingsIndexViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý đơn";
+}
+<h1 class="h3 text-success mb-3">Quản lý đơn đặt sân</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><label class="form-label">Ngày chơi</label><input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-3"><label class="form-label">Sân</label><select name="courtId" class="form-select"><option value="">Tất cả</option>@foreach (var court in Model.Courts) { <option value="@court.Id" selected="@(Model.CourtId == court.Id)">@court.Name</option> }</select></div>
+    <div class="col-md-3"><label class="form-label">Trạng thái</label><select name="status" class="form-select"><option value="">Tất cả</option>@foreach (var state in new[] { "pending", "confirmed", "completed", "cancelled" }) { <option value="@state" selected="@(Model.Status == state)">@state</option> }</select></div>
+    <div class="col-md-3 align-self-end"><button class="btn btn-success" type="submit">Lọc</button></div>
+</form>
+<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Sân</th><th>Giờ chơi</th><th>Trạng thái</th><th>Tổng</th><th>Đã thu</th><th></th></tr></thead><tbody>
+@foreach (var booking in Model.Bookings)
+{
+    <tr><td>@booking.BookingCode</td><td>@booking.CustomerName</td><td>@booking.CourtName</td><td>@booking.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</td><td>@booking.Status</td><td>@booking.TotalAmount.ToString("N0") đ</td><td>@booking.PaidAmount.ToString("N0") đ</td><td><a asp-action="Details" asp-route-id="@booking.Id" class="link-success">Chi tiết</a></td></tr>
+}
+</tbody></table></div>
+@if (Model.Bookings.Count == 0) { <p>Không có đơn phù hợp.</p> }
