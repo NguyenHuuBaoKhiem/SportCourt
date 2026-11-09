@@ -1,0 +1,62 @@
+@model BookingCreateViewModel
+@{
+    ViewData["Title"] = "Đặt sân";
+    var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+}
+<div class="py-4">
+    <h1 class="h3 text-success">Đặt sân @Model.CourtName</h1>
+    <p>Giá hiện tại: <strong>@Model.HourlyRate.ToString("N0") đ/giờ</strong>. Giờ Việt Nam, mở cửa 06:00–22:00.</p>
+    <form asp-action="Create" method="get" class="row g-2 mb-4">
+        <input type="hidden" name="courtId" value="@Model.CourtId" />
+        <div class="col-auto"><input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" min="@today.ToString("yyyy-MM-dd")" class="form-control" aria-label="Ngày đặt sân" /></div>
+        <div class="col-auto"><button class="btn btn-outline-success" type="submit">Xem lịch trống</button></div>
+    </form>
+    @if (Model.Slots.Count == 0)
+    {
+        <div class="alert alert-warning">Ngày đã qua hoặc không có lịch trống.</div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @foreach (var slot in Model.Slots)
+            {
+                <span class="badge @(slot.Available ? "bg-success" : "bg-secondary") p-2">@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00 @(slot.Available ? "Trống" : "Bận")</span>
+            }
+        </div>
+    }
+    <form asp-action="Create" method="post" class="card shadow-sm border-success">
+        <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger mb-2"></div>
+            <input asp-for="CourtId" type="hidden" />
+            <input asp-for="Date" type="hidden" />
+            <input asp-for="QuotedHourlyRate" type="hidden" />
+            <div class="row g-3">
+                <div class="col-md-3"><label asp-for="StartHour" class="form-label">Bắt đầu</label><select asp-for="StartHour" class="form-select" id="startHour">@for (var h = 6; h < 22; h++) { <option value="@h">@h.ToString("00"):00</option> }</select></div>
+                <div class="col-md-3"><label asp-for="EndHour" class="form-label">Kết thúc</label><select asp-for="EndHour" class="form-select" id="endHour">@for (var h = 7; h <= 22; h++) { <option value="@h">@h.ToString("00"):00</option> }</select></div>
+                <div class="col-md-6 align-self-end"><p class="mb-1" id="estimate" data-rate="@Model.HourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)">Chọn giờ để xem giá dự kiến.</p></div>
+                <div class="col-md-6"><label asp-for="FullName" class="form-label">Họ tên</label><input asp-for="FullName" class="form-control" autocomplete="name" /></div>
+                <div class="col-md-6"><label asp-for="Phone" class="form-label">Số điện thoại</label><input asp-for="Phone" class="form-control" autocomplete="tel" /></div>
+                <div class="col-12"><label asp-for="Notes" class="form-label">Ghi chú (không bắt buộc)</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
+                <div class="col-12"><button type="submit" class="btn btn-success">Đặt sân</button></div>
+            </div>
+        </div>
+    </form>
+    <p class="small text-muted mt-3">Hệ thống kiểm tra lại lịch và giá khi bạn gửi yêu cầu. Ô được giữ tối đa 15 phút để thanh toán cọc.</p>
+</div>
+@section Scripts {
+<script>
+    const slots = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Slots));
+    const start = document.getElementById('startHour');
+    const end = document.getElementById('endHour');
+    const estimate = document.getElementById('estimate');
+    function updateEstimate() {
+        const a = Number(start.value), b = Number(end.value);
+        const available = b > a && slots.filter(s => s.Hour >= a && s.Hour < b).length === b - a && slots.filter(s => s.Hour >= a && s.Hour < b).every(s => s.Available);
+        const amount = (b - a) * Number(estimate.dataset.rate);
+        estimate.textContent = available ? `${b - a} giờ · ${amount.toLocaleString('vi-VN')} đ dự kiến` : 'Khung giờ không liền nhau, đã qua hoặc có ô bận.';
+    }
+    start.addEventListener('change', updateEstimate);
+    end.addEventListener('change', updateEstimate);
+    updateEstimate();
+</script>
+}
