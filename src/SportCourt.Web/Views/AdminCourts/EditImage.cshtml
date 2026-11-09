@@ -1,0 +1,22 @@
+@model SportCourt.Web.ViewModels.AdminCourtImageFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Sửa ảnh sân";
+}
+<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
+<div class="venue-page venue-admin">
+    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
+        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
+        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
+    </nav>
+<h1 class="h3 mb-4">Sửa ảnh sân</h1>
+<form asp-action="EditImage" asp-route-id="@Model.Id" method="post" class="col-lg-7">
+    @Html.AntiForgeryToken()
+    <partial name="_ImageForm" model="Model" />
+</form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

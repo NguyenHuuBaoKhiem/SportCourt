@@ -1,0 +1,106 @@
+@inject Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider CourtActions
+@model SportCourt.Web.ViewModels.CustomerCourtDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    var vietnamese = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var hasBookingAction = CourtActions.ActionDescriptors.Items
+        .OfType<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>()
+        .Any(action => action.ControllerName == "Bookings" && action.ActionName == "Create");
+    var bookingUrl = hasBookingAction ? Url.Action("Create", "Bookings", new { courtId = Model.Id }) : null;
+}
+@section PublicPageStyles {
+    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
+}
+<partial name="~/Views/Home/HomeNavigation.cshtml" />
+<div class="container venue-page venue-public venue-booking-preview">
+    <nav class="venue-detail-path" aria-label="Đường dẫn">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <a asp-action="Index">Danh sách sân</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Chi tiết sân</span>
+    </nav>
+
+    <header class="venue-detail-heading">
+        <span class="venue-eyebrow">CHI TIẾT SÂN</span>
+        <h1>@Model.Name</h1>
+        <p>@Model.Location</p>
+    </header>
+
+    <div class="venue-detail-grid">
+        <div class="venue-detail-sections">
+            <section class="venue-detail-panel" aria-labelledby="venue-photos-heading">
+                <h2 id="venue-photos-heading"><span aria-hidden="true">1</span> Sân và hình ảnh</h2>
+                @if (Model.Images.Count == 0)
+                {
+                    <p class="venue-detail-empty mb-0">Chưa có ảnh sân.</p>
+                }
+                else
+                {
+                    <div class="venue-detail-photos">
+                        @for (var index = 0; index < Model.Images.Count; index++)
+                        {
+                            var image = Model.Images[index];
+                            <img src="@image.ImageUrl" alt="@(image.AltText ?? $"Ảnh sân {Model.Name}")"
+                                 loading="@(index == 0 ? "eager" : "lazy")" />
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="venue-detail-panel" aria-labelledby="opening-hours-heading">
+                <h2 id="opening-hours-heading"><span aria-hidden="true">2</span> Giờ mở cửa</h2>
+                @if (Model.OpeningHours.Count == 0)
+                {
+                    <p class="mb-0">Chưa có thông tin giờ mở cửa.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm venue-detail-hours">
+                            <thead><tr><th scope="col">Ngày</th><th scope="col">Giờ</th></tr></thead>
+                            <tbody>
+                                @foreach (var hour in Model.OpeningHours)
+                                {
+                                    <tr>
+                                        <th scope="row">@(hour.DayOfWeek == 0 ? "Chủ nhật" : $"Thứ {hour.DayOfWeek + 1}")</th>
+                                        <td>@hour.OpensAt.ToString("HH:mm")–@hour.ClosesAt.ToString("HH:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <section class="venue-detail-panel" aria-labelledby="description-heading">
+                <h2 id="description-heading"><span aria-hidden="true">3</span> Giới thiệu sân</h2>
+                <p class="venue-detail-description mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "Chưa có mô tả chi tiết." : Model.Description)</p>
+            </section>
+        </div>
+
+        <aside class="venue-detail-panel venue-booking-summary" aria-labelledby="venue-summary-heading">
+            <h2 id="venue-summary-heading">Tóm tắt sân</h2>
+            <dl>
+                <div><dt>Sân</dt><dd>@Model.Name</dd></div>
+                <div><dt>Bộ môn</dt><dd>@Model.SportName</dd></div>
+                <div><dt>Địa chỉ</dt><dd>@Model.Location</dd></div>
+            </dl>
+            <div class="venue-summary-price">
+                <span>Giá thuê</span>
+                <strong>@Model.HourlyRate.ToString("N0", vietnamese) đ <small>/ giờ</small></strong>
+            </div>
+            @if (bookingUrl is not null)
+            {
+                <a href="@bookingUrl" class="btn btn-primary w-100">Đặt sân</a>
+            }
+            else
+            {
+                <p class="venue-summary-note" role="status">Đặt sân trực tuyến chưa khả dụng.</p>
+                <a asp-action="Index" class="btn btn-outline-primary w-100">Xem các sân khác</a>
+            }
+        </aside>
+    </div>
+</div>
+

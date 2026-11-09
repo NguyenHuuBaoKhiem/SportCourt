@@ -2,10 +2,16 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
+    @if (IsSectionDefined("PublicPageStyles"))
+    {
+        <meta name="color-scheme" content="dark" />
+        <style>html, body { background-color: #0c1930; color: #f8fbff; }</style>
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - SportCourt</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("PublicPageStyles", required: false)
 </head>
 <body>
     <header>

@@ -1,0 +1,16 @@
+@{
+    var isCourtPage = ViewContext.RouteData.Values["controller"] as string == "Courts";
+}
+<header class="sc-nav-bar">
+    <nav class="sc-nav" aria-label="Điều hướng SportCourt">
+        <a class="sc-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true">▣</span> Sport<span>Court</span></a>
+        <div class="sc-nav-links">
+            <a class="@(!isCourtPage ? "sc-nav-current" : null)" asp-controller="Home" asp-action="Index" aria-current="@(!isCourtPage ? "page" : null)">Trang chủ</a>
+            <a asp-controller="Home" asp-action="Index" asp-fragment="tim-san">Tìm sân</a>
+            <a asp-controller="Home" asp-action="Index" asp-fragment="sports-heading">Bộ môn</a>
+            <a asp-controller="Home" asp-action="Index" asp-fragment="cach-dat-san">Cách đặt sân</a>
+        </div>
+        <a class="sc-nav-cta @(isCourtPage ? "sc-nav-current" : null)" asp-controller="Courts" asp-action="Index" aria-current="@(isCourtPage && (ViewContext.RouteData.Values["action"] as string == "Index") ? "page" : null)">Danh sách sân ↗</a>
+    </nav>
+</header>
+

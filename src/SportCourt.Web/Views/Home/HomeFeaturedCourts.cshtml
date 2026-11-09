@@ -1,0 +1,94 @@
+@model SportCourt.Web.ViewModels.LandingViewModel
+@{
+    var vietnamese = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var illustrations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Bóng đá"] = "football",
+        ["Bóng chuyền"] = "volleyball",
+        ["Bóng rổ"] = "basketball",
+        ["Pickleball"] = "pickleball",
+        ["Cầu lông"] = "badminton"
+    };
+}
+<section class="sc-section sc-container" id="san-noi-bat" aria-labelledby="featured-heading">
+    <div class="sc-section-heading">
+        <div>
+            <span class="sc-kicker">✧ SÂN ĐANG HOẠT ĐỘNG</span>
+            <h2 id="featured-heading">Sân nổi bật</h2>
+            <p>Xem vị trí và giá thuê trước khi chọn sân.</p>
+        </div>
+        <a asp-controller="Courts" asp-action="Index" class="sc-text-link">Xem tất cả sân →</a>
+    </div>
+    <nav class="sc-court-filters" aria-label="Xem sân theo môn">
+        <a class="sc-pill-active" href="#san-noi-bat">✦ Tất cả sân</a>
+        @foreach (var sport in Model.Sports)
+        {
+            <a asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">@sport.Name</a>
+        }
+    </nav>
+    @if (Model.FeaturedCourts.Count == 0)
+    {
+        var examples = new[]
+        {
+            (Name: "Sân bóng đá", File: "football", Photo: "photo-1632684363781-c82fe0e357c8"),
+            (Name: "Sân bóng rổ", File: "basketball", Photo: "photo-1552817446-9943ef873b77"),
+            (Name: "Sân cầu lông", File: "badminton", Photo: "")
+        };
+        <p class="text-muted mb-3">Chưa có sân đang hoạt động. Các thẻ bên dưới là minh họa.</p>
+        <div class="sc-court-grid">
+            @foreach (var example in examples)
+            {
+                var fallback = Url.Content($"~/landing-courts/{example.File}.svg");
+                var background = string.IsNullOrEmpty(example.Photo)
+                    ? $"url('{fallback}')"
+                    : $"url('https://images.unsplash.com/{example.Photo}?auto=format&fit=crop&w=800&q=80'), url('{fallback}')";
+                <article class="sc-court-card card h-100">
+                    <div class="sc-court-media" style="background-image: @background; background-position: center; background-size: cover;">
+                        <span class="sc-image-note">Ảnh minh họa</span>
+                    </div>
+                    <div class="card-body sc-court-body">
+                        <h3 class="h5 fw-bold">@example.Name</h3>
+                        <p class="sc-court-location mb-0">Thẻ mẫu</p>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="sc-court-grid">
+            @foreach (var court in Model.FeaturedCourts)
+            {
+                var hasPhoto = !string.IsNullOrWhiteSpace(court.ImageUrl);
+                var illustration = illustrations.GetValueOrDefault(court.SportName, "pickleball");
+                var fallbackUrl = Url.Content($"~/landing-courts/{illustration}.svg");
+                <div class="col">
+                    <article class="sc-court-card card h-100">
+                        <div class="sc-court-media">
+                            <img class="sc-court-image" src="@(hasPhoto ? court.ImageUrl : fallbackUrl)"
+                                 alt="@(hasPhoto ? (court.ImageAltText ?? $"Ảnh sân {court.Name}") : "")" loading="lazy" />
+                            <span class="sc-badge">@court.SportName</span>
+                            @if (!hasPhoto)
+                            {
+                                <span class="sc-image-note">Ảnh minh họa</span>
+                            }
+                        </div>
+                        <div class="card-body sc-court-body">
+                            <h3 class="h5 fw-bold">@court.Name</h3>
+                            <p class="sc-court-location"><span aria-hidden="true">⌖</span> @court.Location</p>
+                            <p class="sc-court-status"><span aria-hidden="true">●</span> Đang hoạt động</p>
+                            <div class="sc-court-action">
+                                <span class="sc-court-rate"><span class="sc-rate-label">Giá thuê</span><span class="sc-price">@court.HourlyRate.ToString("N0", vietnamese) đ<span class="sc-price-unit">/giờ</span></span></span>
+                                <a asp-controller="Courts" asp-action="Details" asp-route-id="@court.Id" class="btn sc-btn-primary">Xem chi tiết sân</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+
+
+

@@ -1,0 +1,76 @@
+@model IReadOnlyList<SportCourt.Web.ViewModels.AdminCourtListItemViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý sân";
+}
+<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
+<div class="venue-page venue-admin">
+    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
+        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
+        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
+    </nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Quản lý sân</h1>
+    <a asp-action="Create" class="btn btn-primary">Thêm sân</a>
+</div>
+
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Chưa có sân nào.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Tên sân</th>
+                    <th scope="col">Môn</th>
+                    <th scope="col">Vị trí</th>
+                    <th scope="col">Giá/giờ</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var court in Model)
+            {
+                <tr>
+                    <td>@court.Name</td>
+                    <td>@court.SportName</td>
+                    <td>@court.Location</td>
+                    <td>@court.HourlyRate.ToString("N0") đ</td>
+                    <td>
+                        @if (court.Status == "active")
+                        {
+                            <span class="badge text-bg-success">Hoạt động</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Tạm ngừng</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@court.Id" class="btn btn-outline-primary btn-sm">Sửa</a>
+                            <form asp-action="ToggleStatus" asp-route-id="@court.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                    @(court.Status == "active" ? "Tạm ngừng" : "Bật hoạt động")
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+</div>
+
