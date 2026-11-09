@@ -13,6 +13,12 @@ public class BookingService(SportCourtDbContext db)
     public static DateTimeOffset AtVietnamTime(DateOnly date, int hour) =>
         new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, 0)), VietnamOffset).ToUniversalTime();
     public static string NormalizePhone(string phone) => new(phone.Where(char.IsAsciiDigit).ToArray());
+    public static decimal? CalculateTotalAmount(decimal hourlyRate, int hours)
+    {
+        const decimal maxAmount = 9_999_999_999.99m;
+        if (hourlyRate <= 0m || hours <= 0 || hourlyRate > maxAmount / hours) return null;
+        return hourlyRate * hours;
+    }
 
     public async Task ExpirePendingAsync(int? courtId = null, CancellationToken ct = default)
     {
@@ -81,6 +87,9 @@ public class BookingService(SportCourtDbContext db)
         if (court is null) { await tx.CommitAsync(ct); return (null, "Sân hiện không nhận đặt lịch."); }
         if (court.HourlyRate <= 0 || court.HourlyRate != input.QuotedHourlyRate)
         { await tx.CommitAsync(ct); return (null, "Giá sân đã thay đổi. Vui lòng xem lại trước khi đặt."); }
+        var totalAmount = CalculateTotalAmount(court.HourlyRate, input.EndHour - input.StartHour);
+        if (totalAmount is null)
+        { await tx.CommitAsync(ct); return (null, "Tổng tiền vượt giới hạn. Vui lòng chọn ít giờ hơn hoặc liên hệ nhân viên."); }
         var occupied = await db.Bookings.AnyAsync(b => b.CourtId == court.Id && b.Status != "cancelled"
             && b.StartsAt < end && b.EndsAt > start, ct);
         var blocked = await db.CourtBlocks.AnyAsync(b => b.CourtId == court.Id
@@ -95,7 +104,7 @@ public class BookingService(SportCourtDbContext db)
         }
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
         var booking = new Booking { BookingCode = code, CourtId = court.Id, CustomerId = customer.Id,
-            StartsAt = start, EndsAt = end, TotalAmount = (input.EndHour - input.StartHour) * court.HourlyRate,
+            StartsAt = start, EndsAt = end, TotalAmount = totalAmount.Value,
             Status = "pending", Notes = input.Notes?.Trim(), CreatedAt = DateTimeOffset.UtcNow };
         db.Bookings.Add(booking);
         await db.SaveChangesAsync(ct);

@@ -19,6 +19,9 @@ Check(last.Offset == TimeSpan.Zero && last.Hour == 15 && last.Day == 8, "22:00 V
 Check(last - first == TimeSpan.FromHours(16), "fixed schedule contains 16 one-hour slots");
 Check(BookingService.AtVietnamTime(date, 19) == BookingService.AtVietnamTime(date, 18).AddHours(1), "adjacent slots share a boundary");
 Check(BookingService.NormalizePhone(" 0912-345 678 ") == "0912345678", "phone punctuation is removed");
+Check(BookingService.CalculateTotalAmount(200000m, 2) == 400000m, "valid multi-hour total is calculated");
+Check(BookingService.CalculateTotalAmount(9_999_999_999m, 2) is null, "total exceeding SQL decimal precision is rejected");
+Check(BookingService.CalculateTotalAmount(9_999_999_999m, 1) == 9_999_999_999m, "maximum one-hour total remains valid");
 Check(new BookingSummaryViewModel { TotalAmount = 100001m }.Deposit == 30001m, "30 percent deposit rounds up to whole VND");
 Check(new BookingSummaryViewModel { TotalAmount = 100000m }.Deposit == 30000m, "exact deposit remains unchanged");
 Check(new BookingSummaryViewModel { CreatedAt = first }.ExpiresAt == first.AddMinutes(15), "hold expires after 15 minutes");

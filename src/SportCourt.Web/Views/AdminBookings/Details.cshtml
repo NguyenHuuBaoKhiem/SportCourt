@@ -19,6 +19,10 @@
 {
     <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button class="btn btn-outline-danger" type="submit">Hủy đơn</button></form>
 }
+@if (Model.Status == "confirmed" && Model.PaidAmount < Model.TotalAmount)
+{
+    <a asp-controller="Deposit" asp-action="Index" asp-route-bookingId="@Model.Id" class="btn btn-primary mb-3">Thu tiền còn lại</a>
+}
 @if (Model.Status == "confirmed" && Model.EndsAt <= DateTimeOffset.UtcNow && Model.PaidAmount >= Model.TotalAmount)
 {
     <form asp-action="Complete" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button class="btn btn-success" type="submit">Hoàn thành</button></form>
