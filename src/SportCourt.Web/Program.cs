@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SportCourt.Web.Data;
+using SportCourt.Web.Services.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,13 @@ var connectionString = builder.Configuration.GetConnectionString("SportCourt")
         "Missing ConnectionStrings:SportCourt. Copy appsettings.Local.example.json to appsettings.Local.json and set your local SQL password.");
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<VnpayQueryDr>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("SportCourt/1.0");
+});
+builder.Services.AddHostedService<ExpiredBookingService>();
 builder.Services.AddDbContext<SportCourtDbContext>(options =>
     options.UseSqlServer(connectionString));
 

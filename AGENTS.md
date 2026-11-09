@@ -14,17 +14,20 @@
 ## Database và nghiệp vụ
 - 10 bảng: `Sports`, `Courts`, `Customers`, `StaffUsers`, `Bookings`, `Payments`, `CourtBlocks`, `CourtOpeningHours`, `CourtImages`, `VnpayPaymentAttempts`.
 - `Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` là giá đã chốt. Dùng `decimal` cho tiền, `DateTimeOffset` cho thời gian.
+- Lịch đặt sân cố định cho mọi sân: 06:00–22:00 hằng ngày, các ô 1 giờ. Khách chọn một hoặc nhiều ô liền nhau; nhân viên không tạo/sửa lịch mở cửa hay tạo từng ô giờ. `CourtOpeningHours` chỉ lưu dữ liệu mặc định do hệ thống tạo khi thêm sân. `CourtBlocks` dùng để tạm khóa ô khi bảo trì.
 - Đơn `cancelled` không chiếm lịch. Khi đặt hoặc đổi giờ, dùng transaction Serializable để kiểm tra trùng `Bookings` và `CourtBlocks`; kiểm tra sân active.
+- Quy ước bản demo: giá sân là số nguyên VND lớn hơn 0; cọc bằng `Ceiling(Bookings.TotalAmount * 0.30)` VND; giữ ô 15 phút kể từ `Bookings.CreatedAt`. Đơn `pending` thành `confirmed` sau IPN VNPay hợp lệ và ghi `Payment`; IPN thất bại hoặc hết hạn chuyển `cancelled`; nhân viên chuyển `confirmed` thành `completed` sau giờ chơi và khi đã thu đủ. `VnpayPaymentAttempts.Status` dùng `pending`, `succeeded`, `failed`, `expired`.
+- ReturnUrl chỉ hiển thị kết quả từ database; IPN đã kiểm tra chữ ký/mã/số tiền mới được ghi thu. IPN lặp không tạo `Payment` trùng. Nếu thanh toán thành công đến sau khi ô đã nhả vì hết hạn, ghi tiền thực nhận để đối soát nhưng không tự xác nhận lại đơn đã hủy.
 - Khách tra cứu đơn bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên phải băm, không lưu mật khẩu thuần.
 - Chỉ một người được sửa model/DbContext và tạo migration chung từ `main` mới nhất. Migration `InitialCreate` tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng giao dịch cọc trên máy mới. Database cũ tạo bằng `schema.sql` phải chạy `database/baseline_existing.sql` trước khi dùng `dotnet ef database update`. Không để các branch tự tạo migration song song.
 
 ## Chia việc và branch
 | Branch | Phạm vi sở hữu |
 | --- | --- |
-| `feature/venues` | Quản lý sân, môn, khóa lịch; trang khách xem/lọc/chi tiết sân |
-| `feature/bookings` | Lịch trống, form đặt sân của khách, quản lý đơn nhân viên |
-| `feature/customers` | Quản lý khách và trang khách tra cứu đơn |
-| `feature/payments-reports` | Thanh toán, báo cáo và đăng nhập nhân viên |
+| `feature/venues` | Quản lý sân, môn, tạm khóa ô giờ; trang khách xem/lọc/chi tiết sân |
+| `feature/bookings` | Hiển thị ô giờ cố định còn trống, form đặt sân của khách, quản lý đơn nhân viên |
+| `feature/customers` | Quản lý khách, trang khách tra cứu đơn, đăng nhập nhân viên và tổng quan quản trị |
+| `feature/payments-reports` | Thanh toán cọc VNPay Sandbox, thu phần còn lại và báo cáo |
 
 Mỗi người làm giao diện, controller và xử lý dữ liệu của phần mình. Tránh cùng sửa layout, route, cấu hình và schema. Không tự push hoặc merge `main` khi chưa được yêu cầu.
 
