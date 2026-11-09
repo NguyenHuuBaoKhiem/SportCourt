@@ -1,0 +1,65 @@
+@model IReadOnlyList<SportCourt.Web.ViewModels.CourtBlockListItemViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Khóa giờ sân";
+    var vietnamOffset = TimeSpan.FromHours(7);
+}
+<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
+<div class="venue-page venue-admin">
+    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
+        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
+        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
+    </nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Khóa giờ sân</h1>
+    <a asp-action="Create" class="btn btn-primary">Tạo khóa giờ</a>
+</div>
+
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Chưa có khoảng giờ nào bị khóa.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Sân</th>
+                    <th scope="col">Ngày (giờ Việt Nam)</th>
+                    <th scope="col">Từ</th>
+                    <th scope="col">Đến</th>
+                    <th scope="col">Lý do</th>
+                    <th scope="col">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var block in Model)
+                {
+                    var localStart = block.StartsAt.ToOffset(vietnamOffset);
+                    var localEnd = block.EndsAt.ToOffset(vietnamOffset);
+                    <tr>
+                        <td>@block.CourtName</td>
+                        <td>@localStart.ToString("dd/MM/yyyy")</td>
+                        <td>@localStart.ToString("HH:mm")</td>
+                        <td>@localEnd.ToString("HH:mm")</td>
+                        <td>@block.Reason</td>
+                        <td>
+                            <form asp-action="Delete" asp-route-id="@block.Id" method="post" onsubmit="return confirm('Bỏ khóa khoảng giờ này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Bỏ khóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+</div>
+

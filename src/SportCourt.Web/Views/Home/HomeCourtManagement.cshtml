@@ -1,0 +1,35 @@
+@model SportCourt.Web.ViewModels.LandingViewModel
+@{
+    var features = new[]
+    {
+        (Icon: "▤", Title: "Danh mục sân", Description: "Cập nhật tên, vị trí, mô tả và ảnh của từng sân."),
+        (Icon: "◷", Title: "Khóa khung giờ", Description: "Đánh dấu khung giờ bảo trì hoặc tạm ngừng phục vụ."),
+        (Icon: "₫", Title: "Giá thuê theo giờ", Description: "Quản lý mức giá hiển thị cho khách trên từng sân."),
+        (Icon: "✓", Title: "Trạng thái sân", Description: "Bật hoặc tắt hiển thị sân khi tình trạng phục vụ thay đổi.")
+    };
+}
+<section class="sc-container sc-showcase sc-management" aria-labelledby="sc-management-title">
+    <div>
+        <span class="sc-kicker">✦ DÀNH CHO NHÂN VIÊN</span>
+        <h2 id="sc-management-title">Quản Lý Sân Thể Thao <em>Với SportCourt</em></h2>
+        <p>Tập trung thông tin sân, giá thuê và các khung giờ cần tạm khóa tại một nơi.</p>
+        <div class="sc-management-features">
+            @foreach (var feature in features)
+            {
+                <div><strong><span aria-hidden="true">@feature.Icon</span> @feature.Title</strong><p>@feature.Description</p></div>
+            }
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn sc-btn-primary mt-3" asp-controller="AdminCourts" asp-action="Index">Mở quản lý sân →</a>
+        }
+    </div>
+    <div class="sc-management-panel">
+        <div class="sc-panel-title"><strong>● Tổng quan SportCourt</strong><span>Số liệu hiện tại</span></div>
+        <dl>
+            <div><dt>Sân đang hoạt động</dt><dd>@Model.ActiveCourtCount</dd></div>
+            <div><dt>Môn thể thao</dt><dd>@Model.Sports.Count</dd></div>
+            <div><dt>Đơn đã hoàn thành</dt><dd>@Model.CompletedBookingCount</dd></div>
+        </dl>
+    </div>
+</section>

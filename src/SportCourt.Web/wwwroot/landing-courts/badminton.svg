@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500">
+  <defs><pattern id="grain" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".18"/></pattern></defs>
+  <rect width="900" height="500" fill="#273d53"/>
+  <g transform="rotate(-12 450 250)">
+    <rect x="130" y="80" width="640" height="340" rx="14" fill="#326b72"/>
+    <g fill="none" stroke="#fff7db" stroke-width="4">
+      <rect x="160" y="110" width="580" height="280"/>
+      <path d="M450 110v280"/>
+      <path d="M160 142h580m-580 216h580M340 110v280m220-280v280M160 250h180m220 0h180"/>
+    </g>
+  </g>
+  <rect width="900" height="500" fill="url(#grain)"/>
+</svg>

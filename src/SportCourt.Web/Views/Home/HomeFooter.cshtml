@@ -1,0 +1,52 @@
+@model SportCourt.Web.ViewModels.LandingViewModel
+<footer class="sc-footer" aria-label="Chân trang SportCourt">
+    <div class="sc-container">
+        <section class="sc-footer-banner" aria-labelledby="sc-footer-title">
+            <div>
+                <span class="sc-kicker">✦ CỘNG ĐỒNG THỂ THAO</span>
+                <h2 id="sc-footer-title">Sẵn Sàng Cho Trận Đấu Tiếp Theo?</h2>
+                <p>Khám phá sân theo bộ môn, xem vị trí và giá thuê để lên lịch cùng đồng đội.</p>
+            </div>
+            <a class="btn sc-btn-primary" asp-controller="Courts" asp-action="Index">Khám phá sân <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <div class="sc-footer-columns">
+            <div class="sc-footer-about">
+                <a class="sc-footer-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true">▣</span> Sport<span>Court</span></a>
+                <p>SportCourt giúp người chơi tìm sân thể thao, xem ảnh, vị trí và giá thuê trước khi chọn sân.</p>
+                <a class="sc-footer-quick" href="#sc-discovery-title">⌖ Khám phá theo khu vực →</a>
+            </div>
+            <nav aria-label="Dành cho người chơi">
+                <h3>Dành cho người chơi</h3>
+                <ul>
+                    <li><a asp-controller="Courts" asp-action="Index">Danh sách sân</a></li>
+                    <li><a href="#san-noi-bat">Sân nổi bật</a></li>
+                    <li><a href="#cach-dat-san">Cách đặt sân</a></li>
+                    <li><a href="#faq">Câu hỏi thường gặp</a></li>
+                </ul>
+            </nav>
+            <nav aria-label="Bộ môn thể thao">
+                <h3>Bộ môn thể thao</h3>
+                <ul>
+                    @foreach (var sport in Model.Sports)
+                    {
+                        <li><a asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">@sport.Name</a></li>
+                    }
+                </ul>
+            </nav>
+            <nav aria-label="Khám phá khu vực">
+                <h3>Khám phá khu vực</h3>
+                <ul>
+                    <li><a href="#sc-regions-title">Tìm sân theo tỉnh thành</a></li>
+                    <li><a href="#sc-discovery-title">Sân gợi ý</a></li>
+                    <li><a href="#sc-management-title">Giới thiệu quản lý sân</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="sc-footer-bottom">
+            <small>© @DateTime.Now.Year SportCourt</small>
+            <a asp-controller="Home" asp-action="Index">Về đầu trang ↑</a>
+        </div>
+    </div>
+</footer>

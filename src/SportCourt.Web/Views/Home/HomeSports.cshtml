@@ -1,0 +1,34 @@
+@model IReadOnlyList<SportCourt.Web.ViewModels.SportChoiceViewModel>
+@{
+    var sports = new Dictionary<string, (string Icon, string Caption)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Bóng đá"] = ("⚽", "Tìm sân cho trận đấu cùng đồng đội"),
+        ["Bóng chuyền"] = ("🏐", "Khám phá sân cho buổi chơi theo đội"),
+        ["Bóng rổ"] = ("🏀", "Chọn sân cho trận bóng tiếp theo"),
+        ["Pickleball"] = ("🏓", "Khám phá sân cho trận đơn hoặc đôi"),
+        ["Cầu lông"] = ("🏸", "Tìm sân để tập luyện hoặc thi đấu")
+    };
+}
+<section class="sc-section sc-container" aria-labelledby="sports-heading">
+    <div class="sc-section-heading">
+        <div>
+            <span class="sc-kicker">DANH MỤC THỂ THAO</span>
+            <h2 id="sports-heading">Chọn Bộ Môn Bạn Yêu Thích</h2>
+            <p>Khám phá danh sách sân theo từng môn thể thao.</p>
+        </div>
+        <a asp-controller="Courts" asp-action="Index" class="sc-text-link">Khám phá tất cả sân →</a>
+    </div>
+    <div class="sc-sport-grid">
+        @foreach (var sport in Model)
+        {
+            var (icon, caption) = sports.GetValueOrDefault(sport.Name, ("◈", "Khám phá các sân đang hoạt động"));
+            <a class="sc-sport-card" asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">
+                <span class="sc-sport-mark" aria-hidden="true">@icon</span>
+                <strong>@sport.Name</strong>
+                <span class="sc-sport-description">@caption</span>
+                <span class="sc-sport-action">Xem sân →</span>
+            </a>
+        }
+    </div>
+</section>
+
