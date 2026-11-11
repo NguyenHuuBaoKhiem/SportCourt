@@ -1,24 +1,25 @@
 @model SportCourt.Web.Models.Reports.PaymentReportPageModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Báo cáo đơn và thanh toán";
-    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    ViewData["Title"] = "Báo cáo";
 }
+<div class="admin-page-heading">
+    <div><h1>Báo cáo</h1><p>Đơn đặt sân và khoản thu theo ngày, giờ Việt Nam (UTC+7).</p></div>
+</div>
 
-<h1 class="h3 mb-3">Báo cáo đơn và thanh toán</h1>
-<form asp-controller="Reports" asp-action="Index" method="get" class="row g-3 align-items-end mb-4">
-    <div class="col-sm-4 col-md-3">
-        <label for="from" class="form-label">Từ ngày</label>
-        <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" required />
-    </div>
-    <div class="col-sm-4 col-md-3">
-        <label for="to" class="form-label">Đến ngày</label>
-        <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" required />
-    </div>
-    <div class="col-sm-auto">
-        <button type="submit" class="btn btn-primary">Xem báo cáo</button>
-    </div>
-</form>
+<section class="admin-table-card mb-3" aria-label="Bộ lọc báo cáo">
+    <form asp-controller="Reports" asp-action="Index" method="get" class="admin-toolbar">
+        <div class="admin-filter">
+            <label for="from" class="form-label">Từ ngày</label>
+            <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="admin-filter">
+            <label for="to" class="form-label">Đến ngày</label>
+            <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" required />
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="ph-light ph-funnel-simple" aria-hidden="true"></i>Xem báo cáo</button>
+    </form>
+</section>
 
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
@@ -26,27 +27,65 @@
 }
 else if (Model.Totals is { } totals)
 {
-    <p class="text-muted">Số đơn và tiền còn phải thu tính theo ngày tạo đơn. Tiền đã thu tính theo ngày ghi nhận thanh toán, giờ Việt Nam (UTC+7).</p>
+    var counts = new[] { ("pending", totals.PendingBookings), ("confirmed", totals.ConfirmedBookings),
+        ("completed", totals.CompletedBookings), ("cancelled", totals.CancelledBookings) };
+    var amounts = new[]
+    {
+        ("Đã thu trong kỳ", totals.ReceivedAmount),
+        ("Cọc VNPay", totals.VnpayReceivedAmount),
+        ("Cọc VNPay của đơn đã hủy cần đối soát", totals.CancelledBookingVnpayAmount),
+        ("Tiền mặt hoặc chuyển khoản", totals.OtherReceivedAmount),
+        ("Còn phải thu của đơn hợp lệ trong kỳ", totals.RemainingAmount)
+    };
+    <section class="admin-kpis" aria-label="Chỉ số thanh toán">
+        <article class="admin-kpi">
+            <div class="admin-kpi-header">Đã thu trong kỳ <i class="ph-light ph-wallet" aria-hidden="true"></i></div>
+            <strong>@AdminUi.Money(totals.ReceivedAmount)</strong><small>Theo ngày ghi nhận tiền</small>
+        </article>
+        <article class="admin-kpi">
+            <div class="admin-kpi-header">Còn phải thu <i class="ph-light ph-hourglass" aria-hidden="true"></i></div>
+            <strong>@AdminUi.Money(totals.RemainingAmount)</strong><small>Đơn hợp lệ trong kỳ</small>
+        </article>
+        <article class="admin-kpi">
+            <div class="admin-kpi-header">Cọc VNPay <i class="ph-light ph-credit-card" aria-hidden="true"></i></div>
+            <strong>@AdminUi.Money(totals.VnpayReceivedAmount)</strong><small>Theo ngày ghi nhận tiền</small>
+        </article>
+        <article class="admin-kpi">
+            <div class="admin-kpi-header">Đơn trong kỳ <i class="ph-light ph-clipboard-text" aria-hidden="true"></i></div>
+            <strong>@counts.Sum(row => row.Item2)</strong><small>Theo ngày tạo đơn</small>
+        </article>
+    </section>
 
-    <h2 class="h5 mt-4">Trạng thái đơn</h2>
-    <div class="table-responsive mb-4">
-        <table class="table table-striped table-bordered align-middle">
-            <thead><tr><th scope="col">Chờ cọc</th><th scope="col">Đã xác nhận</th><th scope="col">Hoàn thành</th><th scope="col">Đã hủy</th></tr></thead>
-            <tbody><tr><td>@totals.PendingBookings</td><td>@totals.ConfirmedBookings</td><td>@totals.CompletedBookings</td><td>@totals.CancelledBookings</td></tr></tbody>
-        </table>
+    <div class="admin-insights admin-report-grid">
+        <section class="admin-table-card" aria-labelledby="amount-heading">
+            <header class="admin-section-heading"><h2 id="amount-heading">Chi tiết thanh toán</h2></header>
+            <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng chi tiết thanh toán">
+                <table class="table admin-table admin-detail-table">
+                    <thead><tr><th scope="col">Khoản tiền</th><th scope="col" class="text-end">Số tiền</th></tr></thead>
+                    <tbody>
+                        @foreach (var (label, value) in amounts)
+                        {
+                            <tr><th scope="row" class="fw-medium">@label</th><td class="admin-money text-end">@AdminUi.Money(value)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="admin-table-card" aria-labelledby="booking-status-heading">
+            <header class="admin-section-heading"><div><h2 id="booking-status-heading">Trạng thái đơn</h2><p>Theo ngày tạo đơn</p></div></header>
+            <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng trạng thái đơn">
+                <table class="table admin-table admin-detail-table">
+                    <thead><tr><th scope="col">Trạng thái</th><th scope="col" class="text-end">Số đơn</th></tr></thead>
+                    <tbody>
+                        @foreach (var (status, count) in counts)
+                        {
+                            <tr><td><span class="admin-status" data-status="@status">@AdminUi.Status(status)</span></td>
+                                <td class="text-end fw-semibold">@count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
-
-    <h2 class="h5">Thanh toán</h2>
-    <div class="table-responsive">
-        <table class="table table-striped table-bordered align-middle">
-            <tbody>
-                <tr><th scope="row">Đã thu trong kỳ</th><td class="text-end">@totals.ReceivedAmount.ToString("N0", vi) đ</td></tr>
-                <tr><th scope="row">Trong đó: cọc VNPay</th><td class="text-end">@totals.VnpayReceivedAmount.ToString("N0", vi) đ</td></tr>
-                <tr><th scope="row">Trong đó: cọc VNPay của đơn đã hủy cần đối soát</th><td class="text-end">@totals.CancelledBookingVnpayAmount.ToString("N0", vi) đ</td></tr>
-                <tr><th scope="row">Trong đó: tiền mặt hoặc chuyển khoản</th><td class="text-end">@totals.OtherReceivedAmount.ToString("N0", vi) đ</td></tr>
-                <tr><th scope="row">Còn phải thu của đơn hợp lệ trong kỳ</th><td class="text-end">@totals.RemainingAmount.ToString("N0", vi) đ</td></tr>
-            </tbody>
-        </table>
-    </div>
-    <p class="small text-muted">Tiền đã thu gồm cả khoản VNPay đến muộn của đơn đã hủy để phục vụ đối soát. Đơn đã hủy không nằm trong số tiền còn phải thu.</p>
+    <p class="small text-muted">Tiền đã thu gồm khoản VNPay đến muộn của đơn đã hủy để phục vụ đối soát. Đơn đã hủy không tính vào số tiền còn phải thu.</p>
 }

@@ -3,16 +3,11 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = "Tạo khóa giờ sân";
 }
-<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
-<div class="venue-page venue-admin">
-    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
-        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
-        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
-    </nav>
-<h1 class="h3 mb-4">Tạo khóa giờ sân</h1>
+<article class="admin-form-page" data-panel-page>
+<div class="admin-page-heading"><h1>Tạo khóa giờ sân</h1></div>
 <p class="text-muted">Chọn giờ bắt đầu và kết thúc; hệ thống khóa toàn bộ ô một giờ liên tiếp trong khoảng này. Giờ hiển thị theo Việt Nam.</p>
 
-<form asp-action="Create" method="post" class="col-lg-7">
+<form asp-action="Create" method="post" class="admin-surface">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
@@ -59,14 +54,9 @@
         <span asp-validation-for="Reason" class="text-danger"></span>
     </div>
 
-    <div class="d-flex gap-2">
+    <div class="admin-form-actions">
         <button type="submit" class="btn btn-primary">Khóa giờ</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <a asp-action="Index" class="btn btn-outline-secondary" data-panel-cancel>Hủy</a>
     </div>
 </form>
-</div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
-
+</article>

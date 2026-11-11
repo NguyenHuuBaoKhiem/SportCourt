@@ -1,0 +1,72 @@
+@model CustomerDetailsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Hồ sơ khách hàng";
+    var vietnam = TimeSpan.FromHours(7);
+}
+
+<div class="admin-page-heading flex-wrap">
+    <h1>Hồ sơ khách hàng</h1>
+    <div class="admin-form-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">Danh sách khách hàng</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Chỉnh sửa</a>
+    </div>
+</div>
+
+@if (TempData["CustomerSuccess"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+<section class="admin-surface admin-form-page mb-3" aria-label="Thông tin liên hệ">
+    <dl class="admin-detail-grid">
+        <dt>Họ tên</dt>
+        <dd>@Model.FullName</dd>
+        <dt>Số điện thoại</dt>
+        <dd>@Model.Phone</dd>
+        <dt>Email</dt>
+        <dd>@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</dd>
+        <dt>Ghi chú</dt>
+        <dd style="white-space: pre-wrap">@(string.IsNullOrWhiteSpace(Model.Notes) ? "—" : Model.Notes)</dd>
+    </dl>
+</section>
+
+<section class="admin-table-card" aria-labelledby="customer-history">
+    <header class="admin-section-heading">
+        <h2 id="customer-history">Lịch sử đặt sân</h2>
+    </header>
+    <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng lịch sử đặt sân">
+        <table class="table admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Mã đơn</th>
+                    <th scope="col">Sân</th>
+                    <th scope="col">Giờ chơi (UTC+7)</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="text-end">Tổng tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var booking in Model.Bookings)
+                {
+                    var start = booking.StartsAt.ToOffset(vietnam);
+                    var end = booking.EndsAt.ToOffset(vietnam);
+                    var endLabel = start.Date == end.Date ? end.ToString("HH:mm") : end.ToString("dd/MM/yyyy HH:mm");
+                    <tr>
+                        <td class="fw-semibold">@booking.BookingCode</td>
+                        <td>@booking.CourtName</td>
+                        <td class="text-nowrap">@start.ToString("dd/MM/yyyy HH:mm") – @endLabel</td>
+                        <td><span class="admin-status" data-status="@booking.Status">@AdminUi.Status(booking.Status)</span></td>
+                        <td class="admin-money text-end">@AdminUi.Money(booking.TotalAmount)</td>
+                    </tr>
+                }
+                @if (Model.Bookings.Count == 0)
+                {
+                    <tr class="admin-empty-row">
+                        <td colspan="5"><strong>Khách hàng chưa có đơn đặt sân</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

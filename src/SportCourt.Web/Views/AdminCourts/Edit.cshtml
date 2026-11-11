@@ -3,26 +3,21 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = "Sửa sân";
 }
-<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
-<div class="venue-page venue-admin">
-    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
-        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
-        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
-    </nav>
-<h1 class="h3 mb-4">Sửa sân</h1>
+<article class="admin-form-page" data-panel-page>
+<div class="admin-page-heading"><h1>Sửa sân</h1></div>
 @if (TempData["Success"] is string message)
 {
     <div class="alert alert-success" role="status">@message</div>
 }
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="col-lg-7">
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="admin-surface">
     @Html.AntiForgeryToken()
     <partial name="_CourtForm" model="Model" />
 </form>
 
-<section class="mt-5" aria-labelledby="images-heading">
+<section class="admin-surface" aria-labelledby="images-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 id="images-heading" class="h4 mb-0">Ảnh sân</h2>
-        <a asp-action="AddImage" asp-route-courtId="@Model.Id" class="btn btn-outline-primary">Thêm ảnh bằng URL</a>
+        <h2 id="images-heading" class="mb-0">Ảnh sân</h2>
+        <a asp-action="AddImage" asp-route-courtId="@Model.Id" class="btn btn-outline-secondary" data-admin-panel>Thêm ảnh bằng URL</a>
     </div>
     @if (Model.Images.Count == 0)
     {
@@ -30,18 +25,18 @@
     }
     else
     {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
             @foreach (var image in Model.Images)
             {
                 <div class="col">
                     <div class="card h-100">
-                        <img src="@image.ImageUrl" alt="@(image.AltText ?? "Ảnh sân")" class="card-img-top object-fit-cover" style="height: 180px" />
+                        <img src="@image.ImageUrl" alt="@(image.AltText ?? "Ảnh sân")" class="card-img-top" />
                         <div class="card-body">
                             <p class="card-text text-truncate mb-1" title="@image.ImageUrl">@image.ImageUrl</p>
                             <p class="card-text text-muted mb-1">Mô tả: @(image.AltText ?? "Chưa có")</p>
                             <p class="card-text text-muted">Thứ tự: @image.SortOrder</p>
                             <div class="d-flex gap-2">
-                                <a asp-action="EditImage" asp-route-id="@image.Id" class="btn btn-outline-primary btn-sm">Sửa ảnh</a>
+                                <a asp-action="EditImage" asp-route-id="@image.Id" class="btn btn-outline-secondary btn-sm" data-admin-panel>Sửa ảnh</a>
                                 <form asp-action="DeleteImage" asp-route-id="@image.Id" method="post" onsubmit="return confirm('Xóa ảnh này?');">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Xóa ảnh</button>
@@ -55,15 +50,15 @@
     }
 </section>
 
-<section class="mt-5" aria-labelledby="hours-heading">
-    <h2 id="hours-heading" class="h4 mb-3">Giờ mở cửa cố định</h2>
+<section class="admin-surface" aria-labelledby="hours-heading">
+    <h2 id="hours-heading" class="mb-2">Giờ mở cửa cố định</h2>
     <p class="text-muted">Mọi ngày từ 06:00 đến 22:00. Giờ mở cửa không chỉnh sửa trong trang quản trị.</p>
     @if (Model.OpeningHours.Count != 7)
     {
         <div class="alert alert-warning" role="status">Sân này chưa có đủ 7 dòng giờ mở cửa. Vui lòng báo người phụ trách dữ liệu kiểm tra.</div>
     }
-    <div class="table-responsive col-lg-7">
-        <table class="table table-sm table-striped">
+    <div class="admin-table-wrap">
+        <table class="table admin-table admin-detail-table">
             <thead><tr><th scope="col">Ngày</th><th scope="col">Mở cửa</th><th scope="col">Đóng cửa</th></tr></thead>
             <tbody>
                 @foreach (var hour in Model.OpeningHours)
@@ -78,9 +73,4 @@
         </table>
     </div>
 </section>
-</div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
-
+</article>

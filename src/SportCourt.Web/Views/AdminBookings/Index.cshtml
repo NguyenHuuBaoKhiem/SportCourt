@@ -1,19 +1,78 @@
 @model AdminBookingsIndexViewModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Quản lý đơn";
+    var query = Context.Request.Query;
+    var unpaid = bool.TryParse(query["unpaid"], out var onlyUnpaid) && onlyUnpaid;
+    var search = query["q"].ToString();
+    var filterCreated = DateOnly.TryParseExact(query["created"], "yyyy-MM-dd", out var created);
+    var vietnam = TimeSpan.FromHours(7);
+    var bookings = Model.Bookings.Where(booking =>
+        (!unpaid || (booking.Status == "confirmed" && booking.PaidAmount < booking.TotalAmount)) &&
+        (!filterCreated || DateOnly.FromDateTime(booking.CreatedAt.ToOffset(vietnam).DateTime) == created))
+        .ToList();
+    ViewData["Title"] = unpaid ? "Thu tiền còn lại" : "Đơn đặt sân";
+    ViewData["EmptyBookings"] = unpaid ? "Không có đơn cần thu tiền phù hợp" : "Không có đơn phù hợp";
+    ViewData["BookingSearch"] = true;
+    var states = new[] { "pending", "confirmed", "completed", "cancelled" };
+    var reset = unpaid ? Url.Action("Index", new { unpaid = true, status = "confirmed" }) : Url.Action("Index");
 }
-<h1 class="h3 text-success mb-3">Quản lý đơn đặt sân</h1>
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-3"><label class="form-label">Ngày chơi</label><input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" /></div>
-    <div class="col-md-3"><label class="form-label">Sân</label><select name="courtId" class="form-select"><option value="">Tất cả</option>@foreach (var court in Model.Courts) { <option value="@court.Id" selected="@(Model.CourtId == court.Id)">@court.Name</option> }</select></div>
-    <div class="col-md-3"><label class="form-label">Trạng thái</label><select name="status" class="form-select"><option value="">Tất cả</option>@foreach (var state in new[] { "pending", "confirmed", "completed", "cancelled" }) { <option value="@state" selected="@(Model.Status == state)">@state</option> }</select></div>
-    <div class="col-md-3 align-self-end"><button class="btn btn-success" type="submit">Lọc</button></div>
-</form>
-<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Sân</th><th>Giờ chơi</th><th>Trạng thái</th><th>Tổng</th><th>Đã thu</th><th></th></tr></thead><tbody>
-@foreach (var booking in Model.Bookings)
+<div class="admin-page-heading">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        @if (filterCreated)
+        {
+            <p>Ngày tạo đơn @created.ToString("dd/MM/yyyy")</p>
+        }
+        else if (unpaid)
+        {
+            <p>Các đơn đã xác nhận và còn số tiền phải thu.</p>
+        }
+    </div>
+</div>
+
+<section class="admin-table-card" data-admin-table aria-label="Danh sách đơn đặt sân">
+    <form asp-action="Index" method="get" class="admin-toolbar">
+        @if (unpaid)
+        {
+            <input type="hidden" name="unpaid" value="true" />
+            <input type="hidden" name="status" value="confirmed" />
+        }
+        @if (filterCreated)
+        {
+            <input type="hidden" name="created" value="@created.ToString("yyyy-MM-dd")" />
+        }
+        <div class="admin-search-field">
+            <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" name="q" value="@search" class="form-control" data-admin-search aria-label="Tìm đơn" placeholder="Mã đơn, tên khách hoặc số điện thoại…" />
+        </div>
+        <div class="admin-filter">
+            <label for="booking-date" class="form-label">Ngày chơi</label>
+            <input id="booking-date" type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <select name="courtId" class="form-select w-auto" aria-label="Lọc sân">
+            <option value="">Tất cả sân</option>
+            @foreach (var court in Model.Courts)
+            {
+                <option value="@court.Id" selected="@(Model.CourtId == court.Id)">@court.Name</option>
+            }
+        </select>
+        @if (!unpaid)
+        {
+            <select name="status" class="form-select w-auto" aria-label="Lọc trạng thái đơn">
+                <option value="">Tất cả trạng thái</option>
+                @foreach (var state in states)
+                {
+                    <option value="@state" selected="@(Model.Status == state)">@AdminUi.Status(state)</option>
+                }
+            </select>
+        }
+        <button type="submit" class="btn btn-primary"><i class="ph-light ph-funnel-simple" aria-hidden="true"></i>Lọc</button>
+        <a href="@reset" class="btn btn-outline-secondary">Đặt lại</a>
+    </form>
+    <partial name="_AdminBookingTable" model="bookings" />
+    <partial name="_AdminTablePager" model="bookings.Count" />
+</section>
+@if (Model.Bookings.Count == 100)
 {
-    <tr><td>@booking.BookingCode</td><td>@booking.CustomerName</td><td>@booking.CourtName</td><td>@booking.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</td><td>@booking.Status</td><td>@booking.TotalAmount.ToString("N0") đ</td><td>@booking.PaidAmount.ToString("N0") đ</td><td><a asp-action="Details" asp-route-id="@booking.Id" class="link-success">Chi tiết</a></td></tr>
+    <p class="text-muted small mt-2">Danh sách lấy tối đa 100 đơn gần nhất theo bộ lọc ngày chơi, sân và trạng thái.</p>
 }
-</tbody></table></div>
-@if (Model.Bookings.Count == 0) { <p>Không có đơn phù hợp.</p> }

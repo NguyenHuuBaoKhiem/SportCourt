@@ -1,23 +1,170 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var unpaid = controller == "Deposit" ||
+        (controller == "AdminBookings" && bool.TryParse(Context.Request.Query["unpaid"], out var onlyUnpaid) && onlyUnpaid);
+    var current = unpaid ? "Payments" : controller;
+    var links = new[]
+    {
+        (Group: "Không gian làm việc", Key: "AdminHome", Controller: "AdminHome", Label: "Tổng quan", Icon: "squares-four"),
+        (Group: "Vận hành", Key: "AdminCourts", Controller: "AdminCourts", Label: "Quản lý sân", Icon: "tennis-ball"),
+        (Group: "Vận hành", Key: "CourtBlocks", Controller: "CourtBlocks", Label: "Khóa giờ sân", Icon: "calendar-x"),
+        (Group: "Vận hành", Key: "AdminBookings", Controller: "AdminBookings", Label: "Đơn đặt sân", Icon: "clipboard-text"),
+        (Group: "Vận hành", Key: "Customers", Controller: "Customers", Label: "Khách hàng", Icon: "user"),
+        (Group: "Tài chính", Key: "Payments", Controller: "AdminBookings", Label: "Thu tiền", Icon: "wallet"),
+        (Group: "Tài chính", Key: "Reports", Controller: "Reports", Label: "Báo cáo", Icon: "chart-bar")
+    };
+    string? LinkTo(string controllerName, string key) => key == "Payments"
+        ? Url.Action("Index", controllerName, new { unpaid = true, status = "confirmed" })
+        : Url.Action("Index", controllerName);
+    var active = links.FirstOrDefault(link => link.Key == current);
+    var title = ViewData["Title"]?.ToString() ?? "Quản trị";
+    var staffName = User.Identity?.Name ?? "Nhân viên";
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Quản lý SportCourt</title>
+    <title>@title · SportCourt</title>
+    <script src="~/js/admin-preferences.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/inter/inter.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/phosphor-light/icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 </head>
-<body>
-    <header class="navbar bg-dark" data-bs-theme="dark">
-        <div class="container">
-            <span class="navbar-brand mb-0 h1">Quản lý SportCourt</span>
-            <a class="btn btn-outline-light btn-sm" asp-controller="Home" asp-action="Index">Trang khách</a>
+<body class="admin">
+    <a class="visually-hidden-focusable admin-skip" href="#admin-content">Đến nội dung</a>
+    <div class="admin-shell">
+        <aside class="offcanvas-lg offcanvas-start admin-sidebar" id="admin-sidebar"
+               tabindex="-1" aria-labelledby="admin-brand">
+            <div class="admin-sidebar-inner">
+                <div class="admin-brand-row">
+                    <a asp-controller="AdminHome" asp-action="Index" class="admin-brand" id="admin-brand" title="SportCourt">
+                        <span class="admin-brand-icon"><i class="ph-light ph-basketball" aria-hidden="true"></i></span>
+                        <span class="admin-nav-label">SportCourt</span>
+                    </a>
+                    <button type="button" class="admin-icon-button d-lg-none" data-bs-dismiss="offcanvas"
+                            data-bs-target="#admin-sidebar" aria-label="Đóng menu">
+                        <i class="ph-light ph-x" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav class="admin-nav" aria-label="Điều hướng quản trị">
+                    @foreach (var group in links.GroupBy(link => link.Group))
+                    {
+                        <div class="admin-nav-group">
+                            <div class="admin-nav-caption">@group.Key</div>
+                            @foreach (var item in group)
+                            {
+                                <a href="@LinkTo(item.Controller, item.Key)" class="admin-nav-link"
+                                   title="@item.Label" aria-current="@(item.Key == current ? "page" : null)">
+                                    <i class="ph-light ph-@item.Icon" aria-hidden="true"></i>
+                                    <span class="admin-nav-label">@item.Label</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </nav>
+                <div class="admin-sidebar-footer">
+                    <a asp-controller="Home" asp-action="Index" class="admin-nav-link" title="Trang khách">
+                        <i class="ph-light ph-arrow-square-out" aria-hidden="true"></i><span class="admin-nav-label">Trang khách</span>
+                    </a>
+                    <div class="admin-account" title="@staffName">
+                        <span class="admin-account-icon"><i class="ph-light ph-user" aria-hidden="true"></i></span>
+                        <span class="admin-nav-label"><strong>@staffName</strong><small>Nhân viên</small></span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <div class="admin-workspace">
+            <header class="admin-topbar">
+                <div class="admin-topbar-start">
+                    <button type="button" class="admin-icon-button d-none d-lg-inline-grid" id="admin-collapse"
+                            aria-label="Thu gọn sidebar" aria-controls="admin-sidebar" aria-expanded="true" title="Thu gọn sidebar">
+                        <i class="ph-light ph-sidebar-simple" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="admin-icon-button d-lg-none" data-bs-toggle="offcanvas"
+                            data-bs-target="#admin-sidebar" aria-controls="admin-sidebar" aria-label="Mở menu quản trị">
+                        <i class="ph-light ph-list" aria-hidden="true"></i>
+                    </button>
+                    <nav class="admin-breadcrumb" aria-label="Vị trí hiện tại">
+                        <a asp-controller="AdminHome" asp-action="Index">Quản trị</a>
+                        <i class="ph-light ph-caret-right" aria-hidden="true"></i>
+                        <span aria-current="page">@(active.Label ?? title)</span>
+                    </nav>
+                </div>
+                <div class="admin-topbar-actions">
+                    <button type="button" class="admin-quick-trigger" id="admin-search-open" aria-label="Tìm nhanh" title="Tìm nhanh">
+                        <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+                        <span>Tìm nhanh</span><kbd>Ctrl K</kbd>
+                    </button>
+                    <button type="button" class="admin-icon-button" id="admin-theme" aria-label="Chế độ tối" aria-pressed="false" title="Chế độ tối">
+                        <i class="ph-light ph-moon" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown">
+                        <button type="button" class="admin-icon-button" data-bs-toggle="dropdown" aria-expanded="false"
+                                aria-label="Thao tác nhanh" title="Thao tác nhanh">
+                            <i class="ph-light ph-plus-circle" aria-hidden="true"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <a asp-controller="AdminCourts" asp-action="Create" class="dropdown-item" data-admin-panel>Thêm sân</a>
+                            <a asp-controller="CourtBlocks" asp-action="Create" class="dropdown-item" data-admin-panel>Khóa giờ sân</a>
+                            <a href="@LinkTo("AdminBookings", "Payments")" class="dropdown-item">Thu tiền còn lại</a>
+                        </div>
+                    </div>
+                    <div class="admin-topbar-divider" aria-hidden="true"></div>
+                    <form asp-controller="StaffAuth" asp-action="Logout" method="post">
+                        <button type="submit" class="admin-icon-button" aria-label="Đăng xuất" title="Đăng xuất">
+                            <i class="ph-light ph-sign-out" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </header>
+            <main class="admin-main" id="admin-content" tabindex="-1">
+                @RenderBody()
+            </main>
         </div>
-    </header>
-    <main class="container py-4" role="main">
-        @RenderBody()
-    </main>
+    </div>
+
+    <dialog class="admin-search-dialog" id="admin-search" aria-labelledby="admin-search-title">
+        <div class="admin-dialog-header">
+            <h2 id="admin-search-title">Tìm nhanh</h2>
+            <button type="button" class="admin-icon-button" data-admin-close aria-label="Đóng tìm kiếm">
+                <i class="ph-light ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form asp-controller="AdminBookings" asp-action="Index" method="get" class="admin-search-form">
+            <label for="admin-quick-query" class="visually-hidden">Tìm trang, mã đơn hoặc khách</label>
+            <div class="admin-search-field">
+                <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+                <input id="admin-quick-query" class="form-control" type="search" name="q" autofocus
+                       placeholder="Tìm trang, mã đơn hoặc khách…" autocomplete="off" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Tìm đơn</button>
+        </form>
+        <nav class="admin-search-links" aria-label="Trang quản trị phù hợp">
+            @foreach (var item in links)
+            {
+                <a href="@LinkTo(item.Controller, item.Key)" class="admin-nav-link">
+                    <i class="ph-light ph-@item.Icon" aria-hidden="true"></i>@item.Label
+                </a>
+            }
+        </nav>
+    </dialog>
+
+    <dialog class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title">
+        <header class="admin-dialog-header">
+            <h2 id="admin-panel-title">Chi tiết</h2>
+            <button type="button" class="admin-icon-button" data-admin-close aria-label="Đóng panel">
+                <i class="ph-light ph-x" aria-hidden="true"></i>
+            </button>
+        </header>
+        <div class="admin-panel-body" id="admin-panel-body"></div>
+    </dialog>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
