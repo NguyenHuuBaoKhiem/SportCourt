@@ -14,7 +14,6 @@
             <div class="sc-footer-about">
                 <a class="sc-footer-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true">▣</span> Sport<span>Court</span></a>
                 <p>SportCourt giúp người chơi tìm sân thể thao, xem ảnh, vị trí và giá thuê trước khi chọn sân.</p>
-                <a class="sc-footer-quick" href="#sc-discovery-title">⌖ Khám phá theo khu vực →</a>
             </div>
             <nav aria-label="Dành cho người chơi">
                 <h3>Dành cho người chơi</h3>
@@ -32,14 +31,6 @@
                     {
                         <li><a asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">@sport.Name</a></li>
                     }
-                </ul>
-            </nav>
-            <nav aria-label="Khám phá khu vực">
-                <h3>Khám phá khu vực</h3>
-                <ul>
-                    <li><a href="#sc-regions-title">Tìm sân theo tỉnh thành</a></li>
-                    <li><a href="#sc-discovery-title">Sân gợi ý</a></li>
-                    <li><a href="#sc-management-title">Giới thiệu quản lý sân</a></li>
                 </ul>
             </nav>
         </div>
