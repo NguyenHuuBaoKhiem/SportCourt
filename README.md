@@ -18,7 +18,7 @@ Sau khi chạy migration, thêm mục sau vào `src/SportCourt.Web/appsettings.L
 }
 ```
 
-Chạy web với profile `http` hoặc `https` trong môi trường Development. Khi bảng `StaffUsers` trống và đã điền tên đăng nhập cùng mật khẩu, web tạo tài khoản hoạt động và lưu mật khẩu dưới dạng hash. Nếu bỏ trống tên hiển thị, web dùng tên đăng nhập. Các lần khởi động sau giữ nguyên tài khoản đã tạo. Sau lần khởi tạo, có thể xóa mục `StaffBootstrap` khỏi file cục bộ.
+Chạy web với profile `http` hoặc `https` trong môi trường Development. Khi bảng `StaffUsers` trống và đã điền tên đăng nhập cùng mật khẩu, web tạo tài khoản hoạt động và lưu mật khẩu dưới dạng hash. Khi deploy trên database mới, có thể cấp `StaffBootstrap__UserName`, `StaffBootstrap__Password`, `StaffBootstrap__DisplayName` qua biến môi trường của máy chủ cho lần chạy đầu, rồi bỏ các biến này sau khi tài khoản đã tạo. Nếu bỏ trống tên hiển thị, web dùng tên đăng nhập. Các lần khởi động sau giữ nguyên tài khoản đã tạo. Sau lần khởi tạo, có thể xóa mục `StaffBootstrap` khỏi file cục bộ.
 
 Mở [trang đăng nhập nhân viên](http://localhost:5272/StaffAuth/Login). Khi đi từ một trang quản trị, đăng nhập thành công sẽ đưa bạn về trang đó. Đăng nhập trực tiếp sẽ mở [trang Tổng quan](http://localhost:5272/AdminHome).
 

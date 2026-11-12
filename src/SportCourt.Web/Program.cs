@@ -40,12 +40,10 @@ builder.Services.AddDbContext<SportCourtDbContext>(options =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    await StaffAccountInitializer.InitializeAsync(app.Services, app.Configuration,
-        app.Lifetime.ApplicationStopping);
-}
-else
+await StaffAccountInitializer.InitializeAsync(app.Services, app.Configuration,
+    app.Lifetime.ApplicationStopping);
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();

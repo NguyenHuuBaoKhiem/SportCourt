@@ -17,7 +17,7 @@ public sealed class DepositController(SportCourtDbContext db, IConfiguration con
         CancellationToken cancellationToken)
     {
         if (bookingId is null) return View(new DepositPageModel());
-        if (User.Identity?.IsAuthenticated != true) return StatusCode(StatusCodes.Status403Forbidden);
+        if (User.Identity?.IsAuthenticated != true) return Challenge();
 
         var summary = await PaymentSummaryReader.GetAsync(db, bookingId.Value,
             DateTimeOffset.UtcNow, cancellationToken);

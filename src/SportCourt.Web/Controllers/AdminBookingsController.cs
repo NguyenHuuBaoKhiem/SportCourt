@@ -13,7 +13,8 @@ public class AdminBookingsController(SportCourtDbContext db) : Controller
     private readonly BookingService service = new(db);
 
     [HttpGet]
-    public async Task<IActionResult> Index(DateOnly? date, int? courtId, string? status, CancellationToken ct)
+    public async Task<IActionResult> Index(DateOnly? date, int? courtId, string? status,
+        bool unpaid, DateOnly? created, string? q, CancellationToken ct)
     {
         await service.ExpirePendingAsync(null, ct);
         var query = db.Bookings.AsNoTracking().AsQueryable();
@@ -25,6 +26,20 @@ public class AdminBookingsController(SportCourtDbContext db) : Controller
         }
         if (courtId.HasValue) query = query.Where(b => b.CourtId == courtId.Value);
         if (status is "pending" or "confirmed" or "completed" or "cancelled") query = query.Where(b => b.Status == status);
+        if (created.HasValue)
+        {
+            var createdStart = BookingService.AtVietnamTime(created.Value, 0);
+            var createdEnd = createdStart.AddDays(1);
+            query = query.Where(b => b.CreatedAt >= createdStart && b.CreatedAt < createdEnd);
+        }
+        if (unpaid)
+            query = query.Where(b => b.Status == "confirmed" &&
+                (db.Payments.Where(p => p.BookingId == b.Id).Sum(p => (decimal?)p.Amount) ?? 0m) < b.TotalAmount);
+        var search = q?.Trim();
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(b => b.BookingCode.Contains(search) ||
+                db.Customers.Any(c => c.Id == b.CustomerId &&
+                    (c.FullName.Contains(search) || c.Phone.Contains(search))));
         var ids = await query.OrderByDescending(b => b.CreatedAt).Select(b => b.Id).Take(100).ToListAsync(ct);
         var model = new AdminBookingsIndexViewModel { Date = date, CourtId = courtId, Status = status,
             Courts = await db.Courts.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct) };
