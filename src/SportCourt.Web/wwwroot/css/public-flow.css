@@ -1,0 +1,100 @@
+/* Shared visitor flow: the same navy and gold used by Home, Courts and Lookup. */
+body:has(.sc-public-flow) {
+    background: #0c1930;
+    color: #f8fbff;
+    color-scheme: dark;
+    margin-bottom: 0;
+    font-family: "Inter Variable", system-ui, sans-serif;
+}
+body:has(.sc-public-flow) > header { display: none; }
+body:has(.sc-public-flow) > footer {
+    background: #0e1c34;
+    border-color: #30425e !important;
+    color: #b4c5da !important;
+}
+main:has(> .sc-public-flow) { max-width: none; padding: 0; }
+.sc-public-flow {
+    --sc-bg: #0c1930;
+    --sc-panel: #142440;
+    --sc-line: #30425e;
+    --sc-text: #f8fbff;
+    --sc-muted: #b4c5da;
+    --sc-accent: #e5b85c;
+    min-height: calc(100dvh - 57px);
+    color: var(--sc-text);
+}
+.sc-flow-content { width: min(1015px, 100% - 2rem); margin-inline: auto; padding: 1.5rem 0 4rem; }
+.sc-flow-narrow { max-width: 760px; }
+.sc-flow-path { display: flex; flex-wrap: wrap; gap: .5rem; color: var(--sc-muted); font-size: .84rem; }
+.sc-flow-path a, .sc-flow-link { color: var(--sc-accent); text-underline-offset: .2em; }
+.sc-flow-heading { margin: 1.25rem 0 1.5rem; }
+.sc-flow-eyebrow { color: var(--sc-accent); font-size: .76rem; font-weight: 800; letter-spacing: .08em; }
+.sc-flow-heading h1 { margin: .3rem 0 .45rem; font-size: clamp(1.75rem, 3vw, 2.65rem); font-weight: 800; letter-spacing: -.035em; }
+.sc-flow-heading p { margin: 0; color: var(--sc-muted); }
+.sc-flow-card, .sc-public-flow .card {
+    padding: clamp(1rem, 2.6vw, 1.55rem);
+    border: 1px solid var(--sc-line);
+    border-radius: 1rem;
+    background: linear-gradient(155deg, #1c2f4d, var(--sc-panel) 80%);
+    color: var(--sc-text);
+    box-shadow: none;
+}
+.sc-public-flow .sc-flow-card > .card-body { padding: 0; }
+.sc-public-flow .sc-flow-card.card-body { padding: clamp(1rem, 2.6vw, 1.55rem); }
+.sc-flow-subheading { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 750; }
+.sc-public-flow .form-label { color: var(--sc-text); font-weight: 650; }
+.sc-public-flow :is(.form-control, .form-select) {
+    min-height: 44px;
+    color: var(--sc-text);
+    background-color: #101e35;
+    border-color: #526987;
+    border-radius: .6rem;
+}
+.sc-public-flow .form-select { background-image: none; appearance: auto; }
+.sc-public-flow .form-control::placeholder { color: var(--sc-muted); }
+.sc-public-flow .form-control:focus, .sc-public-flow .form-select:focus {
+    border-color: var(--sc-accent);
+    box-shadow: 0 0 0 .2rem #e5b85c42;
+    background-color: #101e35;
+    color: var(--sc-text);
+}
+.sc-public-flow :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #f7d58d; outline-offset: 3px; }
+.sc-public-flow .btn-primary {
+    --bs-btn-bg: #e5b85c;
+    --bs-btn-color: #0c1930;
+    --bs-btn-border-color: #e5b85c;
+    --bs-btn-hover-bg: #f1cb7f;
+    --bs-btn-hover-color: #0c1930;
+    --bs-btn-hover-border-color: #f1cb7f;
+    --bs-btn-active-bg: #d9aa4d;
+    --bs-btn-active-color: #0c1930;
+    --bs-btn-active-border-color: #d9aa4d;
+    font-weight: 750;
+}
+.sc-public-flow .btn-outline-primary {
+    --bs-btn-color: #e5b85c;
+    --bs-btn-border-color: #a78143;
+    --bs-btn-hover-bg: #e5b85c;
+    --bs-btn-hover-color: #0c1930;
+    --bs-btn-hover-border-color: #e5b85c;
+}
+.sc-public-flow .text-muted { color: var(--sc-muted) !important; }
+.sc-public-flow .text-danger { color: #ffc1bb !important; }
+.sc-public-flow .input-validation-error { border-color: #e99898; }
+.sc-public-flow .alert { border-radius: .65rem; }
+.sc-flow-slots .badge { border: 1px solid transparent; font-size: .82rem; font-weight: 650; }
+.sc-flow-slots .sc-slot-free { color: #b9f0d5; border-color: #477665; background: #203d3c; }
+.sc-flow-slots .sc-slot-busy { color: #c7d0dc; border-color: #526078; background: #28364c; }
+.sc-flow-form { margin-top: 1rem; }
+.sc-flow-form .btn-primary { min-height: 44px; }
+.sc-public-flow #estimate { padding: .7rem .9rem; border: 1px solid var(--sc-line); border-radius: .65rem; background: #101e35; color: var(--sc-accent); }
+.sc-public-flow dl dt { color: var(--sc-muted); font-weight: 550; }
+.sc-public-flow dl dd { color: var(--sc-text); overflow-wrap: anywhere; }
+.sc-public-flow .sc-flow-card dl { margin: 0; }
+.sc-flow-link { display: inline-block; margin-top: .25rem; font-weight: 700; }
+@media (max-width: 575px) {
+    .sc-flow-content { padding-top: 1rem; }
+    .sc-flow-content .btn { min-height: 44px; }
+    .sc-flow-content form > .btn,
+    .sc-flow-form button[type="submit"] { width: 100%; }
+}

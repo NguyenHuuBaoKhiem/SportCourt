@@ -128,32 +128,32 @@ body:has(.venue-booking-preview) > header .navbar {
 .venue-detail-sections { display: grid; gap: 1rem; min-width: 0; }
 .venue-detail-panel {
     padding: clamp(1.1rem, 2.3vw, 1.55rem);
-    border: 1px solid #dce3ee;
+    border: 1px solid var(--venue-line);
     border-radius: 1.1rem;
-    background: #fffdf9;
-    color: #142440;
-    color-scheme: light;
+    background: linear-gradient(155deg, #1c2f4d, var(--venue-panel) 80%);
+    color: var(--venue-text);
+    color-scheme: dark;
 }
 .venue-detail-panel h2 { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; font-size: 1rem; font-weight: 850; }
-.venue-detail-panel h2 span { display: inline-grid; place-items: center; flex: 0 0 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--venue-gold); color: #142440; font-size: .75rem; }
+.venue-detail-panel h2 span { display: inline-grid; place-items: center; flex: 0 0 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--venue-gold); color: #0c1930; font-size: .75rem; }
 .venue-detail-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .venue-detail-photos img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .65rem; }
 .venue-detail-photos img:first-child { grid-column: 1 / -1; }
-.venue-detail-empty { padding: 1.5rem; border-radius: .65rem; background: #eef2f8; text-align: center; }
+.venue-detail-empty { padding: 1.5rem; border-radius: .65rem; background: #1b2c46; color: var(--venue-muted); text-align: center; }
 .venue-detail-description { white-space: pre-line; }
-.venue-page .venue-detail-hours { --bs-table-bg: #fffdf9; --bs-table-color: #142440; --bs-table-border-color: #e0e7ef; }
-.venue-page .venue-detail-hours thead { --bs-table-bg: #eef2f8; }
+.venue-page .venue-detail-hours { --bs-table-bg: #142440; --bs-table-color: #f8fbff; --bs-table-border-color: #30425e; }
+.venue-page .venue-detail-hours thead { --bs-table-bg: #1f3353; }
 .venue-detail-hours :is(th, td) { padding: .35rem .55rem; }
 .venue-detail-hours tbody th { font-weight: 550; }
-.venue-booking-summary dl { margin: 0; padding: .8rem 0; border-block: 1px solid #e0e7ef; }
+.venue-booking-summary dl { margin: 0; padding: .8rem 0; border-block: 1px solid var(--venue-line); }
 .venue-booking-summary dl div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .55rem; margin: .25rem 0; font-size: .83rem; }
-.venue-booking-summary dt { color: #516078; font-weight: 550; }
+.venue-booking-summary dt { color: var(--venue-muted); font-weight: 550; }
 .venue-booking-summary dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-weight: 700; }
 .venue-summary-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; margin: .9rem 0; font-size: .88rem; font-weight: 700; }
-.venue-summary-price strong { color: #78510e; font-size: 1.25rem; }
+.venue-summary-price strong { color: var(--venue-gold); font-size: 1.25rem; }
 .venue-summary-price small { font-size: .73rem; }
-.venue-summary-note { margin: 0 0 .75rem; color: #516078; font-size: .82rem; }
-.venue-booking-summary .btn-outline-primary { --bs-btn-color: #78510e; }
+.venue-summary-note { margin: 0 0 .75rem; color: var(--venue-muted); font-size: .82rem; }
+.venue-booking-summary .btn-outline-primary { --bs-btn-color: var(--venue-gold); }
 @media (min-width: 801px) {
     .venue-detail-sections { display: contents; }
     .venue-detail-sections > section { grid-column: 1; }

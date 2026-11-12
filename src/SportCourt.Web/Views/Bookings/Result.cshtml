@@ -5,9 +5,16 @@
     var end = Model.EndsAt.ToOffset(TimeSpan.FromHours(7));
     var expiry = Model.ExpiresAt.ToOffset(TimeSpan.FromHours(7));
 }
-<div class="py-4">
-    <h1 class="h3 text-success">Đã tạo đơn đặt sân</h1>
-    <div class="card border-success shadow-sm"><div class="card-body">
+@section PublicPageStyles {
+    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/public-flow.css" asp-append-version="true" />
+}
+<div class="sc-public-flow">
+    <partial name="~/Views/Home/HomeNavigation.cshtml" />
+    <div class="sc-flow-content sc-flow-narrow">
+    <nav class="sc-flow-path" aria-label="Đường dẫn"><a asp-controller="Home" asp-action="Index">Trang chủ</a><span>/</span><span aria-current="page">Đơn đặt sân</span></nav>
+    <header class="sc-flow-heading"><span class="sc-flow-eyebrow">ĐẶT SÂN TRỰC TUYẾN</span><h1>Đã tạo đơn đặt sân</h1><p>Lưu mã đơn để tra cứu và thanh toán cọc trong thời gian giữ chỗ.</p></header>
+    <div class="card sc-flow-card"><div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-4">Mã đơn</dt><dd class="col-sm-8 fw-bold">@Model.BookingCode</dd>
             <dt class="col-sm-4">Sân</dt><dd class="col-sm-8">@Model.CourtName</dd>
@@ -15,7 +22,7 @@
             <dt class="col-sm-4">Tổng tiền</dt><dd class="col-sm-8">@Model.TotalAmount.ToString("N0") đ</dd>
             <dt class="col-sm-4">Tiền cọc (30%)</dt><dd class="col-sm-8">@Model.Deposit.ToString("N0") đ</dd>
             <dt class="col-sm-4">Giữ chỗ đến</dt><dd class="col-sm-8">@expiry.ToString("dd/MM/yyyy HH:mm")</dd>
-            <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8">@Model.Status</dd>
+            <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8">@AdminUi.Status(Model.Status)</dd>
         </dl>
     </div></div>
     @if (Model.Status == "pending")
@@ -24,8 +31,10 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="BookingCode" value="@Model.BookingCode" />
             <input type="hidden" name="Phone" value="@Model.Phone" />
-            <button class="btn btn-success" type="submit">Thanh toán cọc</button>
+            <button class="btn btn-primary" type="submit">Thanh toán cọc</button>
         </form>
     }
     <p class="small text-muted mt-3">Hãy lưu mã đơn. Bạn cần mã đơn và số điện thoại để tra cứu lại.</p>
+    <a asp-controller="BookingLookup" asp-action="Index" class="sc-flow-link">Tra cứu đơn của tôi →</a>
+    </div>
 </div>

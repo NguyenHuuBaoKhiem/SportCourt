@@ -9,7 +9,7 @@ html {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem #0c1930, 0 0 0 0.25rem #e5b85c;
 }
 
 html {
@@ -19,6 +19,7 @@ html {
 
 body {
   margin-bottom: 60px;
+  font-family: "Inter Variable", system-ui, sans-serif;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
