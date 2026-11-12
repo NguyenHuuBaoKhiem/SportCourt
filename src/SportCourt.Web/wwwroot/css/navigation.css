@@ -11,7 +11,9 @@
 .sc-nav a:hover, .sc-nav .sc-brand span { color: var(--sc-accent); }
 .sc-nav .sc-brand { color: white; font-size: 1.2rem; white-space: nowrap; font-weight: 850; letter-spacing: -.035em; }
 .sc-brand-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: .2rem; border-radius: 7px; background: #443721; }
-.sc-nav .sc-nav-current, .sc-nav .sc-nav-cta { border: 1px solid var(--sc-line); border-radius: 999px; padding: .35rem .75rem; white-space: nowrap; }
+.sc-nav-links > a, .sc-nav .sc-nav-cta { border: 1px solid transparent; border-radius: 999px; padding: .35rem .75rem; white-space: nowrap; }
+.sc-nav-links > a { transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
+.sc-nav .sc-nav-cta { border-color: var(--sc-line); }
 .sc-nav .sc-nav-current { color: var(--sc-accent); background: #2b2b32; border-color: #75603b; }
 .sc-nav-cta { margin-left: auto; background: var(--sc-panel); }
 
@@ -22,6 +24,11 @@
 }
 .sc-nav { width: min(1015px, 100% - 2rem); margin-inline: auto; }
 .sc-nav a:focus-visible { outline: 2px solid #f7d58d; outline-offset: 3px; }
+html:has(.sc-nav-bar) { scrollbar-gutter: stable; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sc-nav-links > a { transition: none; }
+}
 
 @media (min-width: 1024px) {
     :root { --sc-content-width: min(1120px, 100% - 64px); }
@@ -29,6 +36,8 @@
 }
 @media (max-width: 575px) {
     .sc-nav { gap: .5rem; flex-wrap: wrap; padding-block: .4rem; }
-    .sc-nav-links { order: 1; width: 100%; justify-content: space-between; gap: .2rem; }
+    .sc-nav-links { order: 1; width: 100%; justify-content: space-between; gap: .2rem; overflow-x: auto; scrollbar-width: none; }
+    .sc-nav-links::-webkit-scrollbar { display: none; }
+    .sc-nav-links > a { padding: .25rem .3rem; }
     .sc-nav a { font-size: .75rem; }
 }
