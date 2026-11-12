@@ -43,7 +43,21 @@ dotnet build SportCourt.slnx
 
 Review migration trước khi commit, nhất là thao tác xóa/đổi tên cột. Commit cả model, DbContext, migration và snapshot. Thành viên khác pull code rồi chạy `dotnet tool restore` và `dotnet ef database update`. Không để nhiều branch tự tạo migration cùng lúc.
 
-Seed 5 môn hiện nằm trong `InitialCreate` với ID cố định 1–5; EF chỉ áp dụng một lần theo lịch sử migration, không thêm trùng khi chạy `database update` nhiều lần. Dữ liệu mẫu sân/khách chưa được seed để mỗi người tự nhập trong môi trường phát triển.
+Seed 5 môn hiện nằm trong `InitialCreate` với ID cố định 1–5; EF chỉ áp dụng một lần theo lịch sử migration, không thêm trùng khi chạy `database update` nhiều lần. Sân mẫu không được thêm tự động khi chạy migration.
+
+### Sân mẫu để trình bày dự án
+
+Sau khi chạy migration, có thể chạy `database/seed_demo_courts.sql` để thêm một sân mẫu cho mỗi môn. Script cũng chuyển những sân có tên bắt đầu bằng `[TEST]` sang `inactive`, giữ nguyên đơn và khoản thanh toán đã liên kết để đối soát. Script sửa một số chuỗi tiếng Việt bị lỗi mã hóa trong dữ liệu thử cũ; chạy lại không thêm trùng sân mẫu hay lịch giờ.
+
+Ví dụ PowerShell tại thư mục gốc repo, khi container SQL Server đang chạy:
+
+```powershell
+docker cp database/seed_demo_courts.sql sportcourt-sqlserver:/tmp/seed_demo_courts.sql
+$dbPassword = (Get-Content .env | Where-Object { $_ -like 'MSSQL_SA_PASSWORD=*' } | Select-Object -First 1).Split('=', 2)[1]
+docker exec -e "SQLCMDPASSWORD=$dbPassword" sportcourt-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -f 65001 -d SportCourtManager -i /tmp/seed_demo_courts.sql
+```
+
+Sân mẫu có tên rõ ràng và địa chỉ giả lập `Khu thể thao SportCourt`; thay thông tin này bằng sân thật trước khi dùng với khách thực tế. Có thể bật lại sân `[TEST]` qua trang quản lý sân nếu cần xem lịch sử thử nghiệm trên trang khách.
 
 ## Quy tắc dữ liệu
 

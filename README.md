@@ -4,7 +4,7 @@ Website quản lý và đặt sân bóng đá, bóng chuyền, bóng rổ, pickl
 
 ## Bắt đầu
 
-Xem [hướng dẫn cài đặt, migration và database](database/README.md). Trên máy mới cần Visual Studio Community, .NET 10 SDK và Docker Desktop. Sao chép `.env.example` và `src/SportCourt.Web/appsettings.Local.example.json` thành bản cấu hình cục bộ, khởi động SQL Server bằng `docker compose up -d`, rồi chạy `dotnet tool restore` và `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. Mở `SportCourt.slnx` trong Visual Studio để chạy web.
+Xem [hướng dẫn cài đặt, migration và database](database/README.md). Trên máy mới cần Visual Studio Community, .NET 10 SDK và Docker Desktop. Sao chép `.env.example` và `src/SportCourt.Web/appsettings.Local.example.json` thành bản cấu hình cục bộ, khởi động SQL Server bằng `docker compose up -d`, rồi chạy `dotnet tool restore` và `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. Có thể chạy [script sân mẫu](database/seed_demo_courts.sql) theo hướng dẫn database để có đủ 5 sân cho bản trình bày; script ẩn sân `[TEST]` nhưng giữ lịch sử đơn và thanh toán. Mở `SportCourt.slnx` trong Visual Studio để chạy web.
 
 ## Đăng nhập nhân viên
 
