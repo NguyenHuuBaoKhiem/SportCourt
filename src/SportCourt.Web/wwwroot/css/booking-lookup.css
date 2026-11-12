@@ -1,0 +1,159 @@
+.sc-booking-lookup .sc-lookup-content {
+    width: min(720px, 100% - 2rem);
+    margin-inline: auto;
+    padding-block: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.sc-booking-lookup .sc-lookup-card {
+    max-width: none;
+    margin: 0;
+    padding: clamp(1.1rem, 4vw, 2rem);
+    background: linear-gradient(155deg, #1c2f4d, var(--sc-panel) 80%);
+}
+
+.sc-booking-lookup .sc-lookup-card + .sc-lookup-card {
+    margin-top: 1.1rem;
+}
+
+.sc-booking-lookup h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.25rem);
+    font-weight: 850;
+    letter-spacing: -.035em;
+}
+
+.sc-lookup-hint {
+    margin: .5rem 0 1.3rem;
+    color: var(--sc-muted);
+}
+
+.sc-lookup-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem 1rem;
+}
+
+.sc-lookup-form .form-label {
+    margin-bottom: .4rem;
+    font-weight: 750;
+    font-size: .9rem;
+    color: var(--sc-text);
+}
+
+.sc-lookup-form .form-control {
+    min-height: 44px;
+    border-radius: .65rem;
+    border-color: #43526a;
+    background: #202b3f;
+    color: var(--sc-text);
+}
+
+.sc-lookup-form .form-control:focus-visible {
+    border-color: var(--sc-accent);
+    outline: 2px solid #f7d58d;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.sc-lookup-form .input-validation-error {
+    border-color: #e99898;
+}
+
+.sc-lookup-error {
+    display: block;
+    color: #ffc1bb;
+    font-size: .85rem;
+}
+
+.sc-lookup-error:not(:empty) {
+    margin-top: .35rem;
+}
+
+.sc-lookup-form .sc-lookup-action {
+    grid-column: 1 / -1;
+}
+
+.sc-lookup-action .btn {
+    min-height: 44px;
+    padding-inline: 1.25rem;
+}
+
+.sc-lookup-not-found {
+    margin: 1rem 0 0;
+    padding: .7rem .9rem;
+    border: 1px solid #80585f;
+    border-radius: .65rem;
+    background: #352633;
+    color: #ffd2cc;
+}
+
+.sc-lookup-result-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .65rem;
+    padding-bottom: 1rem;
+}
+
+.sc-lookup-result-header h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.sc-lookup-status {
+    border: 1px solid #75603b;
+    border-radius: 999px;
+    padding: .25rem .7rem;
+    color: #f4d28a;
+    background: #2e2b32;
+    font-size: .82rem;
+    font-weight: 750;
+}
+
+.sc-lookup-status:is([data-status="confirmed"], [data-status="completed"]) {
+    color: #b9f0d5;
+    border-color: #477665;
+    background: #203d3c;
+}
+
+.sc-lookup-status:is([data-status="expired"], [data-status="cancelled"]) {
+    color: #ffd2cc;
+    border-color: #80585f;
+    background: #352633;
+}
+
+.sc-lookup-data {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem 1rem;
+    border-top: 1px solid var(--sc-line);
+    margin: 0;
+    padding-block: 1rem;
+}
+
+.sc-lookup-data dt {
+    margin-bottom: .25rem;
+    color: var(--sc-muted);
+    font-size: .82rem;
+    font-weight: 650;
+}
+
+.sc-lookup-data dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+
+@media (max-width: 575px) {
+    .sc-lookup-form,
+    .sc-lookup-data {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sc-lookup-action .btn {
+        width: 100%;
+    }
+}

@@ -1,0 +1,49 @@
+@model IReadOnlyList<BookingSummaryViewModel>
+@{
+    var searchable = ViewData["BookingSearch"] is true;
+}
+<div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng đơn đặt sân">
+    <table class="table admin-table">
+        <thead>
+            <tr>
+                <th scope="col">Mã đơn</th>
+                <th scope="col">Khách hàng</th>
+                <th scope="col">Sân</th>
+                <th scope="col">Giờ chơi</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" class="text-end">Tổng tiền</th>
+                <th scope="col" class="text-end">Đã thu</th>
+                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var booking in Model)
+            {
+                <tr data-admin-row="@(searchable ? $"{booking.BookingCode} {booking.CustomerName} {booking.Phone}" : null)">
+                    <td><a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@booking.Id" data-admin-panel>@booking.BookingCode</a></td>
+                    <td>@booking.CustomerName</td>
+                    <td>@booking.CourtName</td>
+                    <td class="text-nowrap">@booking.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</td>
+                    <td><span class="admin-status" data-status="@booking.Status">@AdminUi.Status(booking.Status)</span></td>
+                    <td class="admin-money text-end">@AdminUi.Money(booking.TotalAmount)</td>
+                    <td class="admin-money text-end">@AdminUi.Money(booking.PaidAmount)</td>
+                    <td class="text-end">
+                        <a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@booking.Id"
+                           data-admin-panel class="admin-icon-button" aria-label="Chi tiết đơn @booking.BookingCode" title="Chi tiết đơn">
+                            <i class="ph-light ph-arrow-up-right" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+            @if (searchable || Model.Count == 0)
+            {
+                <tr class="admin-empty-row" data-admin-empty hidden="@(Model.Count > 0)">
+                    <td colspan="8">
+                        <i class="ph-light ph-clipboard-text" aria-hidden="true"></i>
+                        <strong>@(ViewData["EmptyBookings"] ?? "Chưa có đơn đặt sân")</strong>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

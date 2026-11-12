@@ -16,7 +16,7 @@
     <input asp-for="SortOrder" class="form-control" type="number" min="0" step="1" />
     <span asp-validation-for="SortOrder" class="text-danger"></span>
 </div>
-<div class="d-flex gap-2">
+<div class="admin-form-actions">
     <button type="submit" class="btn btn-primary">Lưu ảnh</button>
-    <a asp-action="Edit" asp-route-id="@Model.CourtId" class="btn btn-outline-secondary">Hủy</a>
+    <a asp-action="Edit" asp-route-id="@Model.CourtId" class="btn btn-outline-secondary" data-admin-panel>Hủy</a>
 </div>

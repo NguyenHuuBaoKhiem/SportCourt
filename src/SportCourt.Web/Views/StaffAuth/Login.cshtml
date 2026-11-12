@@ -1,0 +1,53 @@
+@model SportCourt.Web.ViewModels.StaffLoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập nhân viên - SportCourt</title>
+    <script src="~/js/admin-preferences.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/inter/inter.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/phosphor-light/icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin admin-login">
+    <main class="admin-login-main">
+        <section class="admin-login-card" aria-labelledby="login-heading">
+            <div class="admin-brand mb-4">
+                <span class="admin-brand-icon"><i class="ph-light ph-basketball" aria-hidden="true"></i></span>
+                <span>SportCourt</span>
+            </div>
+            <h1 id="login-heading" class="mb-4">Đăng nhập nhân viên</h1>
+                        <form asp-controller="StaffAuth" asp-action="Login" method="post">
+                            <input asp-for="ReturnUrl" type="hidden" />
+                            @if (ViewData.ModelState.TryGetValue(string.Empty, out var errors) && errors.Errors.Count > 0)
+                            {
+                                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+                            }
+                            <div class="mb-3">
+                                <label asp-for="UserName" class="form-label"></label>
+                                <input asp-for="UserName" class="form-control" autocomplete="username"
+                                       maxlength="100" aria-describedby="username-error" />
+                                <span asp-validation-for="UserName" id="username-error" class="text-danger"></span>
+                            </div>
+                            <div class="mb-4">
+                                <label asp-for="Password" class="form-label"></label>
+                                <input asp-for="Password" class="form-control" autocomplete="current-password"
+                                       aria-describedby="password-error" />
+                                <span asp-validation-for="Password" id="password-error" class="text-danger"></span>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+                        </form>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary mt-3 w-100">
+                <i class="ph-light ph-arrow-left" aria-hidden="true"></i>Về trang chủ
+            </a>
+        </section>
+    </main>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

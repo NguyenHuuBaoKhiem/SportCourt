@@ -1,0 +1,122 @@
+@model AdminOverviewViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tổng quan";
+    var scaleStep = Math.Max(1, (int)Math.Ceiling(Model.Activity.Max(day => day.Total) / 4.0));
+    var scale = scaleStep * 4;
+    string Percent(int count, int total) =>
+        (count * 100.0 / total).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    var donutStyle = Model.Total > 0
+        ? $"--donut-fill:conic-gradient(var(--admin-blue) 0 {Percent(Model.Confirmed, Model.Total)}, var(--admin-mint) {Percent(Model.Confirmed, Model.Total)} {Percent(Model.Confirmed + Model.Pending, Model.Total)}, var(--admin-lavender) {Percent(Model.Confirmed + Model.Pending, Model.Total)} 100%)"
+        : null;
+    var kpis = new[]
+    {
+        (Label: "Đơn tạo hôm nay", Value: Model.TodayBookings.ToString(), Note: "Theo ngày tạo đơn", Icon: "clipboard-text",
+            Link: Url.Action("Index", "AdminBookings", new { created = Model.Today.ToString("yyyy-MM-dd") })),
+        (Label: "Sân hoạt động", Value: Model.ActiveCourts.ToString(), Note: "Có thể nhận đặt sân", Icon: "tennis-ball",
+            Link: Url.Action("Index", "AdminCourts", new { status = "active" })),
+        (Label: "Đơn chờ cọc", Value: Model.PendingBookings.ToString(), Note: "Đang giữ chỗ", Icon: "hourglass",
+            Link: Url.Action("Index", "AdminBookings", new { status = "pending" })),
+        (Label: "Tiền đã thu hôm nay", Value: AdminUi.Money(Model.TodayRevenue), Note: "Theo ngày ghi nhận tiền", Icon: "wallet",
+            Link: Url.Action("Index", "Reports", new { from = Model.Today.ToString("yyyy-MM-dd"), to = Model.Today.ToString("yyyy-MM-dd") }))
+    };
+}
+
+<div class="admin-page-heading">
+    <div>
+        <h1>Tổng quan</h1>
+        <p>Hôm nay, @Model.Today.ToString("dd/MM/yyyy")</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="AdminCourts" asp-action="Create" data-admin-panel>
+        <i class="ph-light ph-plus" aria-hidden="true"></i>Thêm sân
+    </a>
+</div>
+
+<section class="admin-kpis" aria-label="Chỉ số vận hành">
+    @foreach (var kpi in kpis)
+    {
+        <article class="admin-kpi">
+            <div class="admin-kpi-header">
+                <a href="@kpi.Link">@kpi.Label</a>
+                <i class="ph-light ph-@kpi.Icon" aria-hidden="true"></i>
+            </div>
+            <strong>@kpi.Value</strong>
+            <small>@kpi.Note</small>
+        </article>
+    }
+</section>
+
+<div class="admin-insights">
+    <section class="admin-surface" aria-labelledby="activity-heading">
+        <header class="admin-section-heading">
+            <div>
+                <h2 id="activity-heading">Hoạt động đặt sân</h2>
+                <p>@Model.Activity[0].Date.ToString("dd/MM") – @Model.Today.ToString("dd/MM/yyyy") · Theo ngày tạo đơn</p>
+            </div>
+            <nav class="d-flex gap-1" aria-label="Khoảng thời gian">
+                @foreach (var days in new[] { 7, 14 })
+                {
+                    <a asp-action="Index" asp-route-days="@days" class="btn btn-sm @(Model.Days == days ? "btn-primary" : "btn-outline-secondary")"
+                       aria-current="@(Model.Days == days ? "true" : null)">@days ngày</a>
+                }
+            </nav>
+        </header>
+        <ul class="admin-legend" aria-label="Chú giải">
+            <li><span class="admin-legend-dot"></span>Đã xác nhận / hoàn thành</li>
+            <li><span class="admin-legend-dot mint"></span>Chờ cọc</li>
+            <li><span class="admin-legend-dot lavender"></span>Đã hủy</li>
+        </ul>
+        <div class="admin-chart-scroll">
+            <div class="admin-chart" style="--days:@Model.Days;--chart-width:@(Model.Days * 35 + 30)px">
+                <div class="admin-chart-axis" aria-hidden="true">
+                    @for (var tick = 4; tick >= 0; tick--)
+                    {
+                        <span>@(tick * scaleStep)</span>
+                    }
+                </div>
+                <div class="admin-chart-plot">
+                    <div class="admin-chart-lines" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="admin-chart-columns">
+                        @foreach (var day in Model.Activity)
+                        {
+                            var description = $"{day.Date:dd/MM}: {day.Total} đơn, {day.Confirmed} đã xác nhận hoặc hoàn thành, {day.Pending} chờ cọc, {day.Cancelled} đã hủy";
+                            <div class="admin-chart-column" tabindex="0" role="img" aria-label="@description" title="@description">
+                                <div class="admin-bars" aria-hidden="true">
+                                    <span class="admin-bar" style="height:@Percent(day.Confirmed, scale)"></span>
+                                    <span class="admin-bar mint" style="height:@Percent(day.Pending, scale)"></span>
+                                    <span class="admin-bar lavender" style="height:@Percent(day.Cancelled, scale)"></span>
+                                </div>
+                                <span class="admin-chart-date" aria-hidden="true">@day.Date.ToString("dd/MM")</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-surface" aria-labelledby="status-heading">
+        <header class="admin-section-heading">
+            <div><h2 id="status-heading">Trạng thái đơn</h2><p>@Model.Days ngày gần nhất</p></div>
+            <i class="ph-light ph-chart-donut" aria-hidden="true"></i>
+        </header>
+        <div class="admin-donut" style="@donutStyle">
+            <div class="admin-donut-core"><strong>@Model.Total</strong><small>Tổng đơn</small></div>
+        </div>
+        <ul class="admin-status-list">
+            <li><span class="admin-legend-dot"></span>Đã xác nhận / hoàn thành <strong>@Model.Confirmed</strong></li>
+            <li><span class="admin-legend-dot mint"></span>Chờ cọc <strong>@Model.Pending</strong></li>
+            <li><span class="admin-legend-dot lavender"></span>Đã hủy <strong>@Model.Cancelled</strong></li>
+        </ul>
+    </section>
+</div>
+
+<section class="admin-table-card" aria-labelledby="recent-heading">
+    <header class="admin-section-heading">
+        <h2 id="recent-heading">Đơn đặt sân gần đây</h2>
+        <a asp-controller="AdminBookings" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            Xem tất cả <i class="ph-light ph-arrow-right" aria-hidden="true"></i>
+        </a>
+    </header>
+    <partial name="_AdminBookingTable" model="Model.RecentBookings" />
+</section>

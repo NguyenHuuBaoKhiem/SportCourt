@@ -1,17 +1,11 @@
-@model IReadOnlyList<SportCourt.Web.ViewModels.AdminCourtListItemViewModel>
+@model IReadOnlyList<AdminCourtListItemViewModel>
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Quản lý sân";
+    var status = Context.Request.Query["status"].ToString();
 }
-<link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
-<div class="venue-page venue-admin">
-    <nav class="venue-admin-nav" aria-label="Điều hướng quản trị sân">
-        <a asp-controller="AdminCourts" asp-action="Index" class="btn btn-outline-primary">Quản lý sân</a>
-        <a asp-controller="CourtBlocks" asp-action="Index" class="btn btn-outline-primary">Khóa giờ sân</a>
-    </nav>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Quản lý sân</h1>
-    <a asp-action="Create" class="btn btn-primary">Thêm sân</a>
+<div class="admin-page-heading">
+    <div><h1>Quản lý sân</h1><p>Danh mục sân, giá theo giờ và tình trạng hoạt động.</p></div>
 </div>
 
 @if (TempData["Success"] is string message)
@@ -19,58 +13,63 @@
     <div class="alert alert-success" role="status">@message</div>
 }
 
-@if (Model.Count == 0)
-{
-    <p class="text-muted">Chưa có sân nào.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Tên sân</th>
-                    <th scope="col">Môn</th>
-                    <th scope="col">Vị trí</th>
-                    <th scope="col">Giá/giờ</th>
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var court in Model)
+<section class="admin-table-card" data-admin-table aria-label="Danh sách sân">
+    <div class="admin-toolbar">
+        <div class="admin-search-field">
+            <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" data-admin-search class="form-control" aria-label="Tìm sân" placeholder="Tìm tên hoặc vị trí sân…" />
+        </div>
+        <select data-admin-filter="sport" class="form-select w-auto" aria-label="Lọc môn thể thao">
+            <option value="">Tất cả môn</option>
+            @foreach (var sport in Model.Select(court => court.SportName).Distinct().OrderBy(name => name))
             {
-                <tr>
-                    <td>@court.Name</td>
-                    <td>@court.SportName</td>
-                    <td>@court.Location</td>
-                    <td>@court.HourlyRate.ToString("N0") đ</td>
-                    <td>
-                        @if (court.Status == "active")
-                        {
-                            <span class="badge text-bg-success">Hoạt động</span>
-                        }
-                        else
-                        {
-                            <span class="badge text-bg-secondary">Tạm ngừng</span>
-                        }
-                    </td>
-                    <td>
-                        <div class="d-flex gap-2">
-                            <a asp-action="Edit" asp-route-id="@court.Id" class="btn btn-outline-primary btn-sm">Sửa</a>
-                            <form asp-action="ToggleStatus" asp-route-id="@court.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                    @(court.Status == "active" ? "Tạm ngừng" : "Bật hoạt động")
-                                </button>
-                            </form>
-                        </div>
+                <option value="@sport">@sport</option>
+            }
+        </select>
+        <select data-admin-filter="status" class="form-select w-auto" aria-label="Lọc trạng thái sân">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active" selected="@(status == "active")">Hoạt động</option>
+            <option value="inactive" selected="@(status == "inactive")">Tạm ngừng</option>
+        </select>
+        <a asp-action="Create" class="btn btn-primary admin-toolbar-action" data-admin-panel>
+            <i class="ph-light ph-plus" aria-hidden="true"></i>Thêm sân
+        </a>
+    </div>
+    <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng danh sách sân">
+        <table class="table admin-table">
+            <thead><tr>
+                <th scope="col">Tên sân</th><th scope="col">Môn</th><th scope="col">Vị trí</th>
+                <th scope="col" class="text-end">Giá / giờ</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var court in Model)
+                {
+                    <tr data-admin-row="@($"{court.Name} {court.Location} {court.SportName}")"
+                        data-sport="@court.SportName" data-status="@court.Status">
+                        <td><a asp-action="Edit" asp-route-id="@court.Id" data-admin-panel>@court.Name</a></td>
+                        <td>@court.SportName</td>
+                        <td>@court.Location</td>
+                        <td class="admin-money text-end">@AdminUi.Money(court.HourlyRate)</td>
+                        <td><span class="admin-status" data-status="@court.Status">@AdminUi.Status(court.Status)</span></td>
+                        <td>
+                            <div class="admin-actions">
+                                <a asp-action="Edit" asp-route-id="@court.Id" class="btn btn-outline-secondary btn-sm" data-admin-panel>Sửa</a>
+                                <form asp-action="ToggleStatus" asp-route-id="@court.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                        @(court.Status == "active" ? "Tạm ngừng" : "Bật hoạt động")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                <tr class="admin-empty-row" data-admin-empty hidden="@(Model.Count > 0)">
+                    <td colspan="6"><i class="ph-light ph-tennis-ball" aria-hidden="true"></i>
+                        <strong>@(Model.Count == 0 ? "Chưa có sân nào" : "Không tìm thấy sân phù hợp")</strong>
                     </td>
                 </tr>
-            }
             </tbody>
         </table>
     </div>
-}
-</div>
-
+    <partial name="_AdminTablePager" model="Model.Count" />
+</section>

@@ -2,60 +2,55 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Thu tiền còn lại";
-    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
-    var status = Model.Summary.BookingStatus switch
+    var summary = Model.Summary;
+}
+<article class="admin-form-page" data-panel-page>
+    <div class="admin-page-heading">
+        <h1>Thanh toán đơn @summary.BookingCode</h1>
+        <a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@Model.BookingId"
+           class="btn btn-outline-secondary" data-admin-panel>Chi tiết đơn</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
     {
-        "pending" => "Chờ cọc",
-        "confirmed" => "Đã xác nhận",
-        "completed" => "Hoàn thành",
-        "cancelled" => "Đã hủy",
-        _ => Model.Summary.BookingStatus
-    };
-}
-
-<h1 class="h3 mb-3">Thanh toán đơn @Model.Summary.BookingCode</h1>
-
-@if (!string.IsNullOrWhiteSpace(Model.Message))
-{
-    <div class="alert @(Model.Success ? "alert-success" : "alert-warning")" role="status">@Model.Message</div>
-}
-
-<section class="card card-body mb-4" aria-label="Tình trạng thanh toán">
-    <dl class="row mb-0">
-        <dt class="col-sm-5">Trạng thái đơn</dt><dd class="col-sm-7">@status</dd>
-        <dt class="col-sm-5">Tổng tiền</dt><dd class="col-sm-7">@Model.Summary.TotalAmount.ToString("N0", vi) đ</dd>
-        <dt class="col-sm-5">Cọc cần thu</dt><dd class="col-sm-7">@Model.Summary.DepositAmount.ToString("N0", vi) đ</dd>
-        <dt class="col-sm-5">Đã thanh toán</dt><dd class="col-sm-7">@Model.Summary.PaidAmount.ToString("N0", vi) đ</dd>
-        <dt class="col-sm-5">Còn lại</dt><dd class="col-sm-7 fw-semibold">@Model.Summary.RemainingAmount.ToString("N0", vi) đ</dd>
-    </dl>
-</section>
-
-@if (Model.Summary.BookingStatus == "confirmed" && Model.Summary.RemainingAmount > 0m)
-{
-    <section class="card card-body" aria-label="Ghi nhận khoản thu">
-        <h2 class="h5">Ghi nhận tiền đã nhận</h2>
-        <form asp-controller="Deposit" asp-action="RecordRemaining" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="BookingId" value="@Model.BookingId" />
-            <div class="mb-3">
-                <label for="amount" class="form-label">Số tiền (VND)</label>
-                <input id="amount" name="Amount" type="number" class="form-control" min="1"
-                       max="@Model.Summary.RemainingAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"
-                       step="1" value="@Model.Amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" required />
-                <div class="form-text">Có thể thu một phần; tổng đã thu không được vượt tổng tiền đơn.</div>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Method" class="form-label">Hình thức</label>
-                <select asp-for="Method" class="form-select" required>
-                    <option value="cash">Tiền mặt</option>
-                    <option value="transfer">Chuyển khoản</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-primary">Xác nhận đã nhận tiền</button>
-        </form>
+        <div class="alert @(Model.Success ? "alert-success" : "alert-warning")" role="status">@Model.Message</div>
+    }
+    <section class="admin-surface" aria-label="Tình trạng thanh toán">
+        <dl class="admin-detail-grid">
+            <dt>Trạng thái đơn</dt><dd><span class="admin-status" data-status="@summary.BookingStatus">@AdminUi.Status(summary.BookingStatus)</span></dd>
+            <dt>Tổng tiền</dt><dd class="admin-money">@AdminUi.Money(summary.TotalAmount)</dd>
+            <dt>Cọc cần thu</dt><dd class="admin-money">@AdminUi.Money(summary.DepositAmount)</dd>
+            <dt>Đã thanh toán</dt><dd class="admin-money">@AdminUi.Money(summary.PaidAmount)</dd>
+            <dt>Còn lại</dt><dd class="admin-money fw-semibold">@AdminUi.Money(summary.RemainingAmount)</dd>
+        </dl>
     </section>
-}
-else
-{
-    <p class="text-muted">Đơn chưa được xác nhận, đã thu đủ hoặc đã kết thúc nên không thể ghi thêm tiền.</p>
-}
+    @if (summary.BookingStatus == "confirmed" && summary.RemainingAmount > 0m)
+    {
+        <section class="admin-surface" aria-labelledby="payment-heading">
+            <h2 id="payment-heading" class="mb-3">Ghi nhận tiền đã nhận</h2>
+            <form asp-controller="Deposit" asp-action="RecordRemaining" method="post">
+                <input type="hidden" name="BookingId" value="@Model.BookingId" />
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Số tiền (VND)</label>
+                    <input id="amount" name="Amount" type="number" class="form-control" min="1"
+                           max="@summary.RemainingAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"
+                           step="1" value="@Model.Amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" required />
+                    <div class="form-text">Có thể thu một phần. Tổng đã thu không được vượt tổng tiền đơn.</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Method" class="form-label"></label>
+                    <select asp-for="Method" class="form-select" required>
+                        <option value="cash">Tiền mặt</option>
+                        <option value="transfer">Chuyển khoản</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Xác nhận đã nhận tiền</button>
+            </form>
+        </section>
+    }
+    else
+    {
+        <p class="text-muted">Đơn chưa được xác nhận, đã thu đủ hoặc đã kết thúc nên không thể ghi thêm tiền.</p>
+    }
+    <a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@Model.BookingId"
+       class="btn btn-outline-secondary d-none admin-panel-return" data-admin-panel>Về chi tiết đơn</a>
+</article>

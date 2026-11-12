@@ -6,6 +6,22 @@ Website quản lý và đặt sân bóng đá, bóng chuyền, bóng rổ, pickl
 
 Xem [hướng dẫn cài đặt, migration và database](database/README.md). Trên máy mới cần Visual Studio Community, .NET 10 SDK và Docker Desktop. Sao chép `.env.example` và `src/SportCourt.Web/appsettings.Local.example.json` thành bản cấu hình cục bộ, khởi động SQL Server bằng `docker compose up -d`, rồi chạy `dotnet tool restore` và `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. Mở `SportCourt.slnx` trong Visual Studio để chạy web.
 
+## Đăng nhập nhân viên
+
+Sau khi chạy migration, thêm mục sau vào `src/SportCourt.Web/appsettings.Local.json`. Điền tên đăng nhập và thay mật khẩu minh họa bằng mật khẩu riêng.
+
+```json
+"StaffBootstrap": {
+  "UserName": "nhanvien",
+  "Password": "THAY_BANG_MAT_KHAU_RIENG",
+  "DisplayName": "Nhân viên SportCourt"
+}
+```
+
+Chạy web với profile `http` hoặc `https` trong môi trường Development. Khi bảng `StaffUsers` trống và đã điền tên đăng nhập cùng mật khẩu, web tạo tài khoản hoạt động và lưu mật khẩu dưới dạng hash. Nếu bỏ trống tên hiển thị, web dùng tên đăng nhập. Các lần khởi động sau giữ nguyên tài khoản đã tạo. Sau lần khởi tạo, có thể xóa mục `StaffBootstrap` khỏi file cục bộ.
+
+Mở [trang đăng nhập nhân viên](http://localhost:5272/StaffAuth/Login). Khi đi từ một trang quản trị, đăng nhập thành công sẽ đưa bạn về trang đó. Đăng nhập trực tiếp sẽ mở [trang Tổng quan](http://localhost:5272/AdminHome).
+
 ## Thanh toán cọc
 
 Dự án dùng **VNPay Sandbox** để thử thanh toán cọc. Migration `AddVnpayDeposit` bổ sung bảng theo dõi giao dịch. Trang `/Payments`, ReturnUrl và IPN đã được triển khai; một giao dịch Sandbox thật đã được IPN xác nhận và ghi đúng một khoản cọc. QueryDR đã có mã dự phòng nhưng **chưa xác nhận hoạt động trên Sandbox** vì VNPay đang trả mã `99` cho yêu cầu thử. Trước khi deploy, dùng **ngrok Free** cung cấp URL HTTPS công khai cho callback đến web chạy cục bộ. Xem luồng, cách cấu hình và quy tắc giữ bí mật tại [database/README.md](database/README.md#kế-hoạch-thanh-toán-cọc-bằng-vnpay-sandbox).

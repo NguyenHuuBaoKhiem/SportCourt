@@ -1,0 +1,29 @@
+@font-face { font-family: "Phosphor-Light"; src: url("./Phosphor-Light.woff2") format("woff2"); font-weight: normal; font-style: normal; font-display: block; }
+.ph-light { font-family: "Phosphor-Light"; font-weight: normal; font-style: normal; line-height: 1; -webkit-font-smoothing: antialiased; }
+.ph-light.ph-arrow-left:before { content: "\e058"; }
+.ph-light.ph-arrow-right:before { content: "\e06c"; }
+.ph-light.ph-arrow-square-out:before { content: "\e5de"; }
+.ph-light.ph-arrow-up-right:before { content: "\e092"; }
+.ph-light.ph-basketball:before { content: "\e724"; }
+.ph-light.ph-calendar-x:before { content: "\e10c"; }
+.ph-light.ph-caret-left:before { content: "\e138"; }
+.ph-light.ph-caret-right:before { content: "\e13a"; }
+.ph-light.ph-chart-bar:before { content: "\e150"; }
+.ph-light.ph-chart-donut:before { content: "\eaa6"; }
+.ph-light.ph-clipboard-text:before { content: "\e198"; }
+.ph-light.ph-credit-card:before { content: "\e1d2"; }
+.ph-light.ph-funnel-simple:before { content: "\e268"; }
+.ph-light.ph-hourglass:before { content: "\e2b2"; }
+.ph-light.ph-list:before { content: "\e2f0"; }
+.ph-light.ph-magnifying-glass:before { content: "\e30c"; }
+.ph-light.ph-moon:before { content: "\e330"; }
+.ph-light.ph-plus:before { content: "\e3d4"; }
+.ph-light.ph-plus-circle:before { content: "\e3d6"; }
+.ph-light.ph-sidebar-simple:before { content: "\ec24"; }
+.ph-light.ph-sign-out:before { content: "\e42a"; }
+.ph-light.ph-squares-four:before { content: "\e464"; }
+.ph-light.ph-sun:before { content: "\e472"; }
+.ph-light.ph-tennis-ball:before { content: "\e720"; }
+.ph-light.ph-user:before { content: "\e4c2"; }
+.ph-light.ph-wallet:before { content: "\e68a"; }
+.ph-light.ph-x:before { content: "\e4f6"; }

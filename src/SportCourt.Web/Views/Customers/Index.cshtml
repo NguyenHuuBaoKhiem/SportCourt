@@ -1,0 +1,58 @@
+@model CustomersIndexViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Khách hàng";
+}
+
+<div class="admin-page-heading">
+    <h1>Khách hàng</h1>
+</div>
+
+<section class="admin-table-card" aria-label="Danh sách khách hàng">
+    <form asp-action="Index" method="get" class="admin-toolbar">
+        <div class="admin-search-field">
+            <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" name="q" value="@Model.Search" class="form-control"
+                   aria-label="Tìm theo họ tên hoặc số điện thoại" placeholder="Họ tên hoặc số điện thoại…" />
+        </div>
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+        @if (Model.Search.Length > 0)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa bộ lọc</a>
+        }
+    </form>
+    <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng khách hàng">
+        <table class="table admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Họ tên</th>
+                    <th scope="col">Số điện thoại</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var customer in Model.Customers)
+                {
+                    <tr>
+                        <td class="fw-semibold text-break">@customer.FullName</td>
+                        <td class="text-nowrap">@customer.Phone</td>
+                        <td class="text-break">@(string.IsNullOrWhiteSpace(customer.Email) ? "—" : customer.Email)</td>
+                        <td>
+                            <div class="admin-actions">
+                                <a asp-action="Details" asp-route-id="@customer.Id" class="btn btn-outline-secondary btn-sm">Xem chi tiết</a>
+                                <a asp-action="Edit" asp-route-id="@customer.Id" class="btn btn-outline-secondary btn-sm">Chỉnh sửa</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Customers.Count == 0)
+                {
+                    <tr class="admin-empty-row">
+                        <td colspan="4"><strong>@(Model.Search.Length == 0 ? "Chưa có khách hàng" : "Không tìm thấy khách hàng phù hợp")</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
