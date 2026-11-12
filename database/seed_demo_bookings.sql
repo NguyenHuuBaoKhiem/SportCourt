@@ -136,11 +136,49 @@ WHERE s.Scenario = 'full'
   AND NOT EXISTS (SELECT 1 FROM dbo.Payments p WHERE p.BookingId = b.Id AND p.Method IN ('cash', 'transfer'));
 DECLARE @AddedRemaining int = @@ROWCOUNT;
 
+-- Maintenance blocks make the staff schedule page useful without occupying booked slots.
+DECLARE @BlockSeed TABLE (
+    SportCode varchar(30) PRIMARY KEY,
+    DayOffset smallint NOT NULL,
+    StartHour tinyint NOT NULL,
+    EndHour tinyint NOT NULL,
+    Reason nvarchar(255) NOT NULL UNIQUE
+);
+INSERT INTO @BlockSeed (SportCode, DayOffset, StartHour, EndHour, Reason)
+VALUES
+    ('football',    1,  6,  8, N'Bảo trì mặt sân (dữ liệu mẫu BTL)'),
+    ('volleyball',  2, 10, 12, N'Kiểm tra hệ thống chiếu sáng (dữ liệu mẫu BTL)'),
+    ('basketball',  3,  9, 10, N'Vệ sinh khu vực thi đấu (dữ liệu mẫu BTL)'),
+    ('pickleball',  1, 12, 14, N'Sửa lưới sân (dữ liệu mẫu BTL)'),
+    ('badminton',  -1,  9, 11, N'Bảo dưỡng sàn (dữ liệu mẫu BTL)');
+
+IF EXISTS (SELECT 1 FROM @BlockSeed WHERE StartHour < 6 OR EndHour > 22 OR EndHour <= StartHour)
+    THROW 51005, 'Block seed contains a time outside 06:00-22:00.', 1;
+IF EXISTS (
+    SELECT 1 FROM @BlockSeed s JOIN @Courts c ON c.SportCode = s.SportCode
+    CROSS APPLY (SELECT SWITCHOFFSET(TODATETIMEOFFSET(DATEADD(hour, s.StartHour,
+        CONVERT(datetime2(0), DATEADD(day, s.DayOffset, @Today))), '+07:00'), '+00:00') AS StartsAt) t
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.CourtBlocks own WHERE own.Reason = s.Reason)
+      AND (EXISTS (SELECT 1 FROM dbo.Bookings b WHERE b.CourtId = c.CourtId AND b.Status <> 'cancelled'
+            AND b.StartsAt < DATEADD(hour, s.EndHour - s.StartHour, t.StartsAt) AND b.EndsAt > t.StartsAt)
+        OR EXISTS (SELECT 1 FROM dbo.CourtBlocks x WHERE x.CourtId = c.CourtId
+            AND x.StartsAt < DATEADD(hour, s.EndHour - s.StartHour, t.StartsAt) AND x.EndsAt > t.StartsAt))
+)
+    THROW 51006, 'A demo maintenance block overlaps a booking or another block.', 1;
+
+INSERT INTO dbo.CourtBlocks (CourtId, StartsAt, EndsAt, Reason)
+SELECT c.CourtId, t.StartsAt, DATEADD(hour, s.EndHour - s.StartHour, t.StartsAt), s.Reason
+FROM @BlockSeed s JOIN @Courts c ON c.SportCode = s.SportCode
+CROSS APPLY (SELECT SWITCHOFFSET(TODATETIMEOFFSET(DATEADD(hour, s.StartHour,
+    CONVERT(datetime2(0), DATEADD(day, s.DayOffset, @Today))), '+07:00'), '+00:00') AS StartsAt) t
+WHERE NOT EXISTS (SELECT 1 FROM dbo.CourtBlocks own WHERE own.Reason = s.Reason);
+DECLARE @AddedBlocks int = @@ROWCOUNT;
+
 COMMIT TRANSACTION;
 
 SELECT @AddedCustomers AS CustomersAdded, @AddedBookings AS BookingsAdded,
        @AddedDeposits AS DemoDepositsAdded, @AddedAttempts AS DemoAttemptsAdded,
-       @AddedRemaining AS RemainingPaymentsAdded;
+       @AddedRemaining AS RemainingPaymentsAdded, @AddedBlocks AS BlocksAdded;
 SELECT b.Status, COUNT(*) AS DemoBookings
 FROM dbo.Bookings b WHERE b.BookingCode LIKE 'BTL-%'
 GROUP BY b.Status ORDER BY b.Status;

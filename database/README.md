@@ -61,7 +61,7 @@ Sân mẫu có tên rõ ràng và địa chỉ giả lập `Khu thể thao Sport
 
 ### Đơn mẫu để trình bày dự án
 
-Sau khi đã có 5 sân mẫu, chạy `database/seed_demo_bookings.sql` để thêm 16 khách và 16 đơn ở nhiều trạng thái. Script dùng ngày tương đối theo giờ Việt Nam, giá hiện tại của sân và các khung cố định 06:00–22:00; chạy lại không thêm trùng mã `BTL-001` đến `BTL-016`. Các khoản cọc VNPay và lần thử thanh toán trong script là **dữ liệu giả lập cục bộ**, không gửi yêu cầu đến VNPay Sandbox và không chứng minh có giao dịch thật. Đơn `pending` sẽ tự hết hạn sau 15 phút nếu không thanh toán, đúng theo nghiệp vụ. Chỉ dùng script này cho database demo, không dùng cho dữ liệu khách thật.
+Sau khi đã có 5 sân mẫu, chạy `database/seed_demo_bookings.sql` để thêm 16 khách, 16 đơn ở nhiều trạng thái và 5 khung giờ tạm khóa để minh họa bảo trì. Script dùng ngày tương đối theo giờ Việt Nam, giá hiện tại của sân và các khung cố định 06:00–22:00; chạy lại không thêm trùng mã `BTL-001` đến `BTL-016` hay lý do khóa mẫu. Các khoản cọc VNPay và lần thử thanh toán trong script là **dữ liệu giả lập cục bộ**, không gửi yêu cầu đến VNPay Sandbox và không chứng minh có giao dịch thật. Đơn `pending` sẽ tự hết hạn sau 15 phút nếu không thanh toán, đúng theo nghiệp vụ. Chỉ dùng script này cho database demo, không dùng cho dữ liệu khách thật.
 
 ```powershell
 docker cp database/seed_demo_bookings.sql sportcourt-sqlserver:/tmp/seed_demo_bookings.sql
