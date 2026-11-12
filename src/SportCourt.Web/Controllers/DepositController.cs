@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -119,7 +120,10 @@ public sealed class DepositController(SportCourtDbContext db, IConfiguration con
             return View("Index", page);
         }
 
-        var ip = HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "127.0.0.1";
+        var remoteIp = HttpContext.Connection.RemoteIpAddress;
+        var ip = remoteIp is null || IPAddress.IsLoopback(remoteIp)
+            ? "127.0.0.1"
+            : remoteIp.MapToIPv4().ToString();
         DepositStartResult result;
         try
         {
