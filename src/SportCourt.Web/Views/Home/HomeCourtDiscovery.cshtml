@@ -2,6 +2,9 @@
 @{
     var suggestions = Model.FeaturedCourts.Take(3).ToArray();
     var mapQuery = suggestions.FirstOrDefault()?.Location?.Replace(" (địa điểm minh họa)", "");
+    // Demo courts use a fictional location; never send it to Google Maps as a real address.
+    if (mapQuery?.StartsWith("Khu thể thao SportCourt", StringComparison.OrdinalIgnoreCase) == true)
+        mapQuery = null;
     var mapUrl = "https://www.google.com/maps/search/?api=1&query=" +
         Uri.EscapeDataString(string.IsNullOrWhiteSpace(mapQuery) ? "sân thể thao" : $"sân thể thao {mapQuery}");
 }

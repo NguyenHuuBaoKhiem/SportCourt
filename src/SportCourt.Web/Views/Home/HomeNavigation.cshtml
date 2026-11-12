@@ -2,7 +2,7 @@
     var controller = ViewContext.RouteData.Values["controller"] as string;
     var isCourtPage = controller == "Courts";
     var isHomePage = controller == "Home";
-    var isLookupPage = controller is "BookingLookup" or "Deposit";
+    var isLookupPage = controller is "BookingLookup" or "Deposit" or "VnpayCallback";
 }
 <header class="sc-nav-bar">
     <nav class="sc-nav" aria-label="Điều hướng SportCourt">

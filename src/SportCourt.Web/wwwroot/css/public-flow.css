@@ -82,9 +82,12 @@ main:has(> .sc-public-flow) { max-width: none; padding: 0; }
 .sc-public-flow .text-danger { color: #ffc1bb !important; }
 .sc-public-flow .input-validation-error { border-color: #e99898; }
 .sc-public-flow .alert { border-radius: .65rem; }
-.sc-flow-slots .badge { border: 1px solid transparent; font-size: .82rem; font-weight: 650; }
+.sc-flow-slots :is(button, .badge) { border: 1px solid transparent; border-radius: .45rem; font-size: .82rem; font-weight: 650; padding: .55rem .7rem; }
 .sc-flow-slots .sc-slot-free { color: #b9f0d5; border-color: #477665; background: #203d3c; }
 .sc-flow-slots .sc-slot-busy { color: #c7d0dc; border-color: #526078; background: #28364c; }
+.sc-flow-slots button.sc-slot-free { cursor: pointer; }
+.sc-flow-slots button.sc-slot-free:hover, .sc-flow-slots button.sc-slot-free.is-selected { color: #0c1930; border-color: var(--sc-accent); background: var(--sc-accent); }
+.sc-flow-slots button.sc-slot-busy { cursor: not-allowed; opacity: .75; }
 .sc-flow-form { margin-top: 1rem; }
 .sc-flow-form .btn-primary { min-height: 44px; }
 .sc-public-flow #estimate { padding: .7rem .9rem; border: 1px solid var(--sc-line); border-radius: .65rem; background: #101e35; color: var(--sc-accent); }
@@ -92,6 +95,15 @@ main:has(> .sc-public-flow) { max-width: none; padding: 0; }
 .sc-public-flow dl dd { color: var(--sc-text); overflow-wrap: anywhere; }
 .sc-public-flow .sc-flow-card dl { margin: 0; }
 .sc-flow-link { display: inline-block; margin-top: .25rem; font-weight: 700; }
+.sc-message-card { margin-top: 1.5rem; }
+.sc-message-card h1 { margin: .45rem 0 1rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.sc-message-card p { color: var(--sc-muted); }
+.sc-message-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.sc-error-reference { margin: 1.5rem 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+.sc-error-reference code { color: var(--sc-accent); }
+.sc-result-status { padding: .9rem 1rem; border-radius: .6rem; background: #24354e; border: 1px solid var(--sc-line); color: var(--sc-text) !important; }
+.sc-result-succeeded { border-color: #477665; background: #203d3c; }
+.sc-result-failed, .sc-result-expired { border-color: #91585b; background: #422b3a; }
 @media (max-width: 575px) {
     .sc-flow-content { padding-top: 1rem; }
     .sc-flow-content .btn { min-height: 44px; }

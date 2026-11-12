@@ -24,10 +24,11 @@
     }
     else
     {
+        <p class="small text-muted mb-2">Chọn một ô giờ trống để đặt nhanh. Muốn đặt nhiều giờ liền nhau, chọn giờ bắt đầu và kết thúc bên dưới.</p>
         <div class="sc-flow-slots d-flex flex-wrap gap-2">
             @foreach (var slot in Model.Slots)
             {
-                <span class="badge @(slot.Available ? "sc-slot-free" : "sc-slot-busy") p-2">@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00 @(slot.Available ? "Trống" : "Bận")</span>
+                <button type="button" class="@(slot.Available ? "sc-slot-free" : "sc-slot-busy")" data-hour="@slot.Hour" disabled="@(!slot.Available)" aria-pressed="false">@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00 @(slot.Available ? "Trống" : "Bận")</button>
             }
         </div>
     }
@@ -59,12 +60,23 @@
     const start = document.getElementById('startHour');
     const end = document.getElementById('endHour');
     const estimate = document.getElementById('estimate');
+    const slotButtons = [...document.querySelectorAll('.sc-flow-slots button[data-hour]')];
     function updateEstimate() {
         const a = Number(start.value), b = Number(end.value);
         const available = b > a && slots.filter(s => s.Hour >= a && s.Hour < b).length === b - a && slots.filter(s => s.Hour >= a && s.Hour < b).every(s => s.Available);
         const amount = (b - a) * Number(estimate.dataset.rate);
         estimate.textContent = available ? `${b - a} giờ · ${amount.toLocaleString('vi-VN')} đ dự kiến` : 'Khung giờ không liền nhau, đã qua hoặc có ô bận.';
+        slotButtons.forEach(button => {
+            const selected = available && Number(button.dataset.hour) >= a && Number(button.dataset.hour) < b;
+            button.classList.toggle('is-selected', selected);
+            button.setAttribute('aria-pressed', String(selected));
+        });
     }
+    slotButtons.filter(button => !button.disabled).forEach(button => button.addEventListener('click', () => {
+        start.value = button.dataset.hour;
+        end.value = String(Number(button.dataset.hour) + 1);
+        updateEstimate();
+    }));
     start.addEventListener('change', updateEstimate);
     end.addEventListener('change', updateEstimate);
     updateEstimate();

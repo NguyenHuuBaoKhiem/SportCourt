@@ -1,0 +1,32 @@
+@model SportCourt.Web.Models.Payments.VnpayReturnPageModel
+@{
+    ViewData["Title"] = "Kết quả thanh toán";
+    var heading = Model.Status switch
+    {
+        "succeeded" => "Đã ghi nhận thanh toán",
+        "failed" => "Thanh toán không thành công",
+        "expired" => "Giao dịch đã hết hạn",
+        "pending" => "Đang chờ xác nhận thanh toán",
+        _ => "Chưa tìm thấy giao dịch"
+    };
+}
+@section PublicPageStyles {
+    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/public-flow.css" asp-append-version="true" />
+}
+<div class="sc-public-flow">
+    <partial name="~/Views/Home/HomeNavigation.cshtml" />
+    <div class="sc-flow-content sc-flow-narrow">
+        <nav class="sc-flow-path" aria-label="Đường dẫn"><a asp-controller="Home" asp-action="Index">Trang chủ</a><span>/</span><span aria-current="page">Kết quả thanh toán</span></nav>
+        <section class="sc-flow-card sc-message-card" aria-labelledby="payment-heading">
+            <span class="sc-flow-eyebrow">THANH TOÁN CỌC</span>
+            <h1 id="payment-heading">@heading</h1>
+            <p class="sc-result-status sc-result-@Model.Status">@Model.Message</p>
+            <p>Trạng thái đơn được cập nhật sau khi hệ thống nhận xác nhận thanh toán. Hãy dùng mã đơn và số điện thoại để kiểm tra.</p>
+            <div class="sc-message-actions">
+                <a asp-controller="BookingLookup" asp-action="Index" class="btn btn-primary">Tra cứu đơn</a>
+                <a asp-controller="Courts" asp-action="Index" class="btn btn-outline-primary">Xem danh sách sân</a>
+            </div>
+        </section>
+    </div>
+</div>
