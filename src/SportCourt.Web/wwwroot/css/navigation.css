@@ -12,7 +12,7 @@
 .sc-nav .sc-brand { color: white; font-size: 1.2rem; white-space: nowrap; font-weight: 850; letter-spacing: -.035em; }
 .sc-brand-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: .2rem; border-radius: 7px; background: #443721; }
 .sc-nav-links > a, .sc-nav .sc-nav-cta { border: 1px solid transparent; border-radius: 999px; padding: .35rem .75rem; white-space: nowrap; }
-.sc-nav-links > a { transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
+.sc-nav-links > a { transition: color .08s ease, background-color .08s ease, border-color .08s ease; }
 .sc-nav .sc-nav-cta { border-color: var(--sc-line); }
 .sc-nav .sc-nav-current { color: var(--sc-accent); background: #2b2b32; border-color: #75603b; }
 .sc-nav-cta { margin-left: auto; background: var(--sc-panel); }
@@ -24,7 +24,7 @@
 }
 .sc-nav { width: min(1015px, 100% - 2rem); margin-inline: auto; }
 .sc-nav a:focus-visible { outline: 2px solid #f7d58d; outline-offset: 3px; }
-html:has(.sc-nav-bar) { scrollbar-gutter: stable; }
+html:has(.sc-nav-bar) { scrollbar-gutter: stable; scroll-behavior: auto; }
 
 @media (prefers-reduced-motion: reduce) {
     .sc-nav-links > a { transition: none; }

@@ -352,12 +352,6 @@ main:has(> .sc-home) { max-width: none; padding: 0; }
     }
 }
 
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    html:has(.sc-home) {
-        scroll-behavior: smooth;
-    }
-}
-
 @media (min-width: 1024px) {
     .sc-home > #san-noi-bat { padding-top: 2.25rem; }
     #san-noi-bat .sc-section-heading { margin-bottom: 1rem; }

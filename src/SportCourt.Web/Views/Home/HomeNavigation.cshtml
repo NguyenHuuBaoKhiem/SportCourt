@@ -7,10 +7,9 @@
 }
 <header class="sc-nav-bar">
     <nav class="sc-nav" aria-label="Điều hướng SportCourt">
-        <a class="sc-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true">▣</span> Sport<span>Court</span></a>
+        <a class="sc-brand" asp-controller="Home" asp-action="Index" aria-label="SportCourt - tải lại trang chủ"><span class="sc-brand-mark" aria-hidden="true">▣</span> Sport<span>Court</span></a>
         <div class="sc-nav-links">
-            <a data-sc-nav="home" class="@(isHomePage ? "sc-nav-current" : null)" asp-controller="Home" asp-action="Index" aria-current="@(isHomePage ? "page" : null)">Trang chủ</a>
-            <a data-sc-nav="tim-san" asp-controller="Home" asp-action="Index" asp-fragment="tim-san">Tìm sân</a>
+            <a data-sc-nav="tim-san" class="@(isHomePage ? "sc-nav-current" : null)" asp-controller="Home" asp-action="Index" asp-fragment="tim-san" aria-current="@(isHomePage ? "location" : null)">Tìm sân</a>
             <a data-sc-nav="sports-heading" asp-controller="Home" asp-action="Index" asp-fragment="sports-heading">Bộ môn</a>
             <a data-sc-nav="cach-dat-san" asp-controller="Home" asp-action="Index" asp-fragment="cach-dat-san">Cách đặt sân</a>
             <a class="@(isLookupPage ? "sc-nav-current" : null)" asp-controller="BookingLookup" asp-action="Index" aria-current="@(isLookupPage ? "page" : null)">Tra cứu đơn</a>
