@@ -59,6 +59,16 @@ docker exec -e "SQLCMDPASSWORD=$dbPassword" sportcourt-sqlserver /opt/mssql-tool
 
 Sân mẫu có tên rõ ràng và địa chỉ giả lập `Khu thể thao SportCourt`; thay thông tin này bằng sân thật trước khi dùng với khách thực tế. Có thể bật lại sân `[TEST]` qua trang quản lý sân nếu cần xem lịch sử thử nghiệm trên trang khách.
 
+### Đơn mẫu để trình bày dự án
+
+Sau khi đã có 5 sân mẫu, chạy `database/seed_demo_bookings.sql` để thêm 16 khách và 16 đơn ở nhiều trạng thái. Script dùng ngày tương đối theo giờ Việt Nam, giá hiện tại của sân và các khung cố định 06:00–22:00; chạy lại không thêm trùng mã `BTL-001` đến `BTL-016`. Các khoản cọc VNPay và lần thử thanh toán trong script là **dữ liệu giả lập cục bộ**, không gửi yêu cầu đến VNPay Sandbox và không chứng minh có giao dịch thật. Đơn `pending` sẽ tự hết hạn sau 15 phút nếu không thanh toán, đúng theo nghiệp vụ. Chỉ dùng script này cho database demo, không dùng cho dữ liệu khách thật.
+
+```powershell
+docker cp database/seed_demo_bookings.sql sportcourt-sqlserver:/tmp/seed_demo_bookings.sql
+$dbPassword = (Get-Content .env | Where-Object { $_ -like 'MSSQL_SA_PASSWORD=*' } | Select-Object -First 1).Split('=', 2)[1]
+docker exec -e "SQLCMDPASSWORD=$dbPassword" sportcourt-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -f 65001 -d SportCourtManager -i /tmp/seed_demo_bookings.sql
+```
+
 ## Quy tắc dữ liệu
 
 `Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` lưu giá đã chốt. Khách tra cứu bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên chỉ lưu dạng hash. Dùng `DateTimeOffset` cho thời gian, `decimal` cho tiền. Khi đặt hoặc đổi giờ, dùng transaction `Serializable` để kiểm tra sân hoạt động, lịch khóa và đơn chưa hủy; hai khoảng giao nhau khi `existing.StartsAt < requested.EndsAt && existing.EndsAt > requested.StartsAt`. Lịch cố định 06:00–22:00 hằng ngày chia thành ô 1 giờ cho mọi sân. Khi tạo sân, hệ thống tạo dữ liệu `CourtOpeningHours` mặc định; không có màn hình để nhân viên tạo/sửa lịch mở cửa. Khách được chọn nhiều ô liên tiếp. Chỉ các ô có đơn hiệu lực hoặc `CourtBlocks` mới không thể đặt.
