@@ -68,7 +68,21 @@ body:has(.venue-page) .navbar-brand { font-weight: 800; }
     background: linear-gradient(130deg, #1e3453, var(--venue-panel));
 }
 .venue-eyebrow { display: inline-block; margin-bottom: .5rem; color: var(--venue-gold); font-size: .72rem; font-weight: 800; letter-spacing: .07em; }
+.venue-catalog-intro { margin-bottom: 1.25rem; }
+.venue-catalog-path { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1.25rem; color: var(--venue-muted); font-size: .85rem; }
+.venue-catalog-intro h1 { margin: 0 0 .45rem; font-size: clamp(1.9rem, 3.5vw, 3rem); font-weight: 800; }
+.venue-catalog-intro p { margin: 0; color: var(--venue-muted); }
+.venue-catalog-back { display: inline-flex; margin: .25rem 0 1.35rem; font-weight: 750; text-decoration: none; }
+.venue-catalog-back:hover { text-decoration: underline; }
+.venue-catalog .venue-filters { margin-bottom: 1.4rem; }
 .venue-filters .btn { border-radius: 999px; }
+.venue-court-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
+.venue-single-card { width: min(920px, 100%); margin: 0 auto 3rem; }
+.venue-single-card .venue-court-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 320px; }
+.venue-single-card .venue-card-image { height: 100%; aspect-ratio: auto; }
+.venue-single-card .card-body { justify-content: center; padding: clamp(1.25rem, 3vw, 2rem); }
+.venue-single-card .card-title { font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
+.venue-single-card .btn { align-self: flex-start; min-width: 12rem; margin-top: 1.2rem !important; }
 .venue-court-card { overflow: hidden; }
 .venue-court-card:is(:hover, :focus-within) { border-color: #a78143 !important; }
 .venue-card-image { width: 100%; aspect-ratio: 2 / 1; }
@@ -154,6 +168,15 @@ body:has(.venue-booking-preview) > header .navbar {
 .venue-summary-price small { font-size: .73rem; }
 .venue-summary-note { margin: 0 0 .75rem; color: var(--venue-muted); font-size: .82rem; }
 .venue-booking-summary .btn-outline-primary { --bs-btn-color: var(--venue-gold); }
+@media (max-width: 1000px) {
+    .venue-court-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .venue-court-grid { grid-template-columns: 1fr; }
+    .venue-single-card .venue-court-card { grid-template-columns: 1fr; min-height: 0; }
+    .venue-single-card .venue-card-image { height: auto; aspect-ratio: 2 / 1; }
+    .venue-single-card .btn { width: 100%; }
+}
 @media (min-width: 801px) {
     .venue-detail-sections { display: contents; }
     .venue-detail-sections > section { grid-column: 1; }

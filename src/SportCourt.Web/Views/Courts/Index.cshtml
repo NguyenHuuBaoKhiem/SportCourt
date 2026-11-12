@@ -1,46 +1,72 @@
 @model SportCourt.Web.ViewModels.CustomerCourtListViewModel
 @{
-    ViewData["Title"] = "Danh sách sân";
+    var selectedSport = Model.Sports.FirstOrDefault(sport => sport.Id == Model.SelectedSportId);
+    ViewData["Title"] = selectedSport is null ? "Danh sách sân" : $"Sân {selectedSport.Name}";
 }
 @section PublicPageStyles {
     <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/venues.css" asp-append-version="true" />
 }
 <partial name="~/Views/Home/HomeNavigation.cshtml" />
-<div class="container venue-page venue-public">
-<div class="venue-intro">
-    <nav aria-label="Đường dẫn" class="mb-3">
-        <a asp-controller="Home" asp-action="Index">Trang chủ</a> <span class="text-muted">/ Danh sách sân</span>
-    </nav>
-    <span class="venue-eyebrow">KHÁM PHÁ SPORTCOURT</span><h1 class="display-6 fw-semibold">Danh sách sân</h1>
-    <p class="text-muted mb-0">Chọn môn thể thao để tìm sân đang hoạt động.</p>
-</div>
+<div class="container venue-page venue-public venue-catalog">
+    <header class="venue-intro venue-catalog-intro">
+        <nav aria-label="Đường dẫn" class="venue-catalog-path">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            <span aria-hidden="true">/</span>
+            @if (selectedSport is not null)
+            {
+                <a asp-action="Index">Danh sách sân</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">@selectedSport.Name</span>
+            }
+            else
+            {
+                <span aria-current="page">Danh sách sân</span>
+            }
+        </nav>
+        <span class="venue-eyebrow">KHÁM PHÁ SPORTCOURT</span>
+        <h1>@(selectedSport is null ? "Danh sách sân" : $"Sân {selectedSport.Name}")</h1>
+        <p>@(selectedSport is null
+            ? "Xem các sân đang hoạt động và chọn sân phù hợp để đặt giờ chơi."
+            : $"Xem thông tin sân {selectedSport.Name.ToLowerInvariant()} trước khi chọn giờ chơi.")</p>
+    </header>
 
-<div class="venue-filters d-flex flex-wrap gap-2 mb-4" aria-label="Lọc theo môn thể thao">
-    <a asp-action="Index" class="btn @(Model.SelectedSportId is null ? "btn-primary" : "btn-outline-primary")">Tất cả</a>
-    @foreach (var sport in Model.Sports)
+    @if (Model.ShowSportFilters)
     {
-        <a asp-action="Index" asp-route-sportId="@sport.Id"
-           class="btn @(Model.SelectedSportId == sport.Id ? "btn-primary" : "btn-outline-primary")">@sport.Name</a>
+        <nav class="venue-filters d-flex flex-wrap gap-2" aria-label="Lọc theo môn thể thao">
+            <a asp-action="Index" class="btn @(Model.SelectedSportId is null ? "btn-primary" : "btn-outline-primary")">Tất cả</a>
+            @foreach (var sport in Model.Sports)
+            {
+                <a asp-action="Index" asp-route-sportId="@sport.Id"
+                   class="btn @(Model.SelectedSportId == sport.Id ? "btn-primary" : "btn-outline-primary")">@sport.Name</a>
+            }
+        </nav>
     }
-</div>
+    else if (Model.SelectedSportId.HasValue)
+    {
+        <a asp-action="Index" class="venue-catalog-back">← Xem tất cả sân</a>
+    }
 
-@if (Model.Courts.Count == 0)
-{
-    <div class="alert alert-light border" role="status">
-        Không có sân đang hoạt động phù hợp. <a asp-action="Index">Xem tất cả sân</a>.
-    </div>
-}
-else
-{
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
-        @foreach (var court in Model.Courts)
-        {
-            <div class="col">
+    @if (Model.Courts.Count == 0)
+    {
+        <div class="alert alert-light border" role="status">
+            Không có sân đang hoạt động phù hợp. <a asp-action="Index">Xem tất cả sân</a>.
+        </div>
+    }
+    else if (Model.Courts.Count == 1)
+    {
+        <div class="venue-single-card">
+            <partial name="_CourtCard" model="Model.Courts[0]" />
+        </div>
+    }
+    else
+    {
+        <div class="venue-court-grid">
+            @foreach (var court in Model.Courts)
+            {
                 <partial name="_CourtCard" model="court" />
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
 </div>
 

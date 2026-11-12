@@ -27,6 +27,7 @@ public class CustomerCourtListViewModel
 {
     public IReadOnlyList<SportChoiceViewModel> Sports { get; set; } = [];
     public int? SelectedSportId { get; set; }
+    public bool ShowSportFilters { get; set; }
     public IReadOnlyList<CustomerCourtCardViewModel> Courts { get; set; } = [];
 }
 

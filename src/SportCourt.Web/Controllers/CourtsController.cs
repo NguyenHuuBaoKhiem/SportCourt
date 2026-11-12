@@ -13,6 +13,11 @@ public class CourtsController(SportCourtDbContext db) : Controller
             .Select(s => new SportChoiceViewModel { Id = s.Id, Name = s.Name })
             .ToListAsync(cancellationToken);
 
+        var showSportFilters = await db.Courts.AsNoTracking()
+            .Where(c => c.Status == "active")
+            .GroupBy(c => c.SportId)
+            .AnyAsync(group => group.Count() > 1, cancellationToken);
+
         var query = db.Courts.AsNoTracking().Where(c => c.Status == "active");
         if (sportId.HasValue)
             query = query.Where(c => c.SportId == sportId.Value);
@@ -24,6 +29,7 @@ public class CourtsController(SportCourtDbContext db) : Controller
         {
             Sports = sports,
             SelectedSportId = sportId,
+            ShowSportFilters = showSportFilters,
             Courts = courts
         });
     }
