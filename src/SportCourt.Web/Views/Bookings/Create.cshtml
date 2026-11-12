@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Đặt sân";
     var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+    var hasAvailableSlots = Model.Slots.Any(slot => slot.Available);
 }
 @section PublicPageStyles {
     <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
@@ -12,73 +13,134 @@
     <div class="sc-flow-content">
     <nav class="sc-flow-path" aria-label="Đường dẫn"><a asp-controller="Home" asp-action="Index">Trang chủ</a><span>/</span><a asp-controller="Courts" asp-action="Index">Danh sách sân</a><span>/</span><span aria-current="page">Đặt sân</span></nav>
     <header class="sc-flow-heading"><span class="sc-flow-eyebrow">ĐẶT SÂN TRỰC TUYẾN</span><h1>Đặt sân @Model.CourtName</h1><p>Giá @Model.HourlyRate.ToString("N0") đ/giờ · Giờ Việt Nam · Mở cửa 06:00–22:00</p></header>
-    <section class="sc-flow-card" aria-label="Ngày và lịch trống">
-    <form asp-action="Create" method="get" class="row g-2 mb-4 align-items-end">
+    <section class="sc-flow-card sc-booking-schedule" aria-labelledby="schedule-heading">
+    <div class="sc-schedule-heading">
+        <div><span class="sc-flow-eyebrow">LỊCH CỐ ĐỊNH</span><h2 id="schedule-heading">Chọn ngày và khung giờ</h2></div>
+        <span class="sc-schedule-hours">06:00–22:00 · mỗi ô 1 giờ</span>
+    </div>
+    <form asp-action="Create" method="get" class="sc-date-form">
         <input type="hidden" name="courtId" value="@Model.CourtId" />
-        <div class="col-sm-auto"><label for="booking-date" class="form-label">Ngày chơi</label><input id="booking-date" type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" min="@today.ToString("yyyy-MM-dd")" class="form-control" /></div>
-        <div class="col-sm-auto"><button class="btn btn-outline-primary" type="submit">Xem lịch trống</button></div>
+        <div><label for="booking-date" class="form-label">Ngày chơi</label><input id="booking-date" type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" min="@today.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+        <button class="btn btn-outline-primary" type="submit">Xem lịch trống</button>
     </form>
     @if (Model.Slots.Count == 0)
     {
-        <div class="alert alert-warning">Ngày đã qua hoặc không có lịch trống.</div>
+        <p class="sc-slot-empty" role="status">Ngày đã qua. Vui lòng chọn ngày khác để xem lịch.</p>
+    }
+    else if (!hasAvailableSlots)
+    {
+        <p class="sc-slot-empty" role="status">Ngày này đã hết khung giờ trống. Vui lòng chọn ngày khác.</p>
     }
     else
     {
-        <p class="small text-muted mb-2">Chọn một ô giờ trống để đặt nhanh. Muốn đặt nhiều giờ liền nhau, chọn giờ bắt đầu và kết thúc bên dưới.</p>
-        <div class="sc-flow-slots d-flex flex-wrap gap-2">
+        <p class="sc-slot-guide">Chọn một ô còn trống, hoặc đặt nhiều ô liền nhau bằng giờ bắt đầu và kết thúc bên dưới.</p>
+        <div class="sc-flow-slots" role="group" aria-label="Khung giờ ngày @Model.Date.ToString("dd/MM/yyyy")">
             @foreach (var slot in Model.Slots)
             {
-                <button type="button" class="@(slot.Available ? "sc-slot-free" : "sc-slot-busy")" data-hour="@slot.Hour" disabled="@(!slot.Available)" aria-pressed="false">@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00 @(slot.Available ? "Trống" : "Bận")</button>
+                <button type="button" class="@(slot.Available ? "sc-slot-free" : "sc-slot-busy")" data-hour="@slot.Hour" disabled="@(!slot.Available)" aria-pressed="false" aria-label="@slot.Hour.ToString("00"):00 đến @((slot.Hour + 1).ToString("00")):00, @(slot.Available ? "còn trống" : "đã kín")">
+                    <strong>@slot.Hour.ToString("00"):00</strong><span>@(slot.Available ? "Còn trống" : "Đã kín")</span>
+                </button>
             }
         </div>
     }
     </section>
-    <form asp-action="Create" method="post" class="card sc-flow-card sc-flow-form">
+    @if (hasAvailableSlots)
+    {
+    <form asp-action="Create" method="post" class="card sc-flow-card sc-flow-form" id="booking-form">
         <div class="card-body">
             <h2 class="sc-flow-subheading">Thông tin đặt sân</h2>
-            <div asp-validation-summary="All" class="text-danger mb-2"></div>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
             <input asp-for="CourtId" type="hidden" />
             <input asp-for="Date" type="hidden" />
             <input asp-for="QuotedHourlyRate" type="hidden" />
+            <div class="sc-time-controls">
+                <div><label asp-for="StartHour" class="form-label">Giờ bắt đầu</label><select asp-for="StartHour" class="form-select" id="startHour" aria-describedby="time-help">@for (var h = 6; h < 22; h++) { var available = Model.Slots.Any(slot => slot.Hour == h && slot.Available); <option value="@h" disabled="@(!available)">@h.ToString("00"):00</option> }</select><span asp-validation-for="StartHour" class="sc-field-error"></span></div>
+                <div><label asp-for="EndHour" class="form-label">Giờ kết thúc</label><select asp-for="EndHour" class="form-select" id="endHour" aria-describedby="time-help">@for (var h = 7; h <= 22; h++) { var available = h > Model.StartHour && Enumerable.Range(Model.StartHour, h - Model.StartHour).All(hour => Model.Slots.Any(slot => slot.Hour == hour && slot.Available)); <option value="@h" disabled="@(!available)">@h.ToString("00"):00</option> }</select><span asp-validation-for="EndHour" class="sc-field-error"></span></div>
+            </div>
+            <p id="time-help" class="sc-field-help">Chỉ chọn các giờ còn trống và liền nhau.</p>
+            <p id="estimate" data-rate="@Model.HourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-live="polite">Chọn giờ để xem giá dự kiến.</p>
             <div class="row g-3">
-                <div class="col-md-3"><label asp-for="StartHour" class="form-label">Bắt đầu</label><select asp-for="StartHour" class="form-select" id="startHour">@for (var h = 6; h < 22; h++) { <option value="@h">@h.ToString("00"):00</option> }</select></div>
-                <div class="col-md-3"><label asp-for="EndHour" class="form-label">Kết thúc</label><select asp-for="EndHour" class="form-select" id="endHour">@for (var h = 7; h <= 22; h++) { <option value="@h">@h.ToString("00"):00</option> }</select></div>
-                <div class="col-md-6 align-self-end"><p class="mb-1" id="estimate" data-rate="@Model.HourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)">Chọn giờ để xem giá dự kiến.</p></div>
-                <div class="col-md-6"><label asp-for="FullName" class="form-label">Họ tên</label><input asp-for="FullName" class="form-control" autocomplete="name" /></div>
-                <div class="col-md-6"><label asp-for="Phone" class="form-label">Số điện thoại</label><input asp-for="Phone" class="form-control" autocomplete="tel" /></div>
+                <div class="col-md-6"><label asp-for="FullName" class="form-label">Họ tên</label><input asp-for="FullName" class="form-control" id="customerName" autocomplete="name" minlength="2" maxlength="120" required aria-describedby="name-help" /><span id="name-help" class="sc-field-help">Từ 2 ký tự, chỉ gồm chữ cái và dấu trong tên.</span><span asp-validation-for="FullName" class="sc-field-error"></span></div>
+                <div class="col-md-6"><label asp-for="Phone" class="form-label">Số điện thoại</label><input asp-for="Phone" class="form-control" id="customerPhone" type="tel" inputmode="numeric" autocomplete="tel" pattern="(?:0[35789][0-9]{8}|02[0-9]{8,9})" maxlength="11" required aria-describedby="phone-help" /><span id="phone-help" class="sc-field-help">Nhập 10 số di động hoặc 10–11 số điện thoại cố định Việt Nam.</span><span asp-validation-for="Phone" class="sc-field-error"></span></div>
                 <div class="col-12"><label asp-for="Notes" class="form-label">Ghi chú (không bắt buộc)</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
-                <div class="col-12"><button type="submit" class="btn btn-primary">Gửi yêu cầu đặt sân</button></div>
+                <div class="col-12"><button type="submit" class="btn btn-primary" id="submitBooking">Gửi yêu cầu đặt sân</button></div>
             </div>
         </div>
     </form>
-    <p class="small text-muted mt-3">Hệ thống kiểm tra lại lịch và giá khi bạn gửi yêu cầu. Ô được giữ tối đa 15 phút để thanh toán cọc.</p>
+    }
+    @if (hasAvailableSlots)
+    {
+        <p class="small text-muted mt-3">Hệ thống kiểm tra lại lịch và giá khi bạn gửi yêu cầu. Ô được giữ tối đa 15 phút để thanh toán cọc.</p>
+    }
     </div>
 </div>
 @section Scripts {
+@if (hasAvailableSlots)
+{
 <script>
     const slots = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Slots));
+    const availableHours = new Set(slots.filter(slot => slot.Available).map(slot => slot.Hour));
+    const form = document.getElementById('booking-form');
     const start = document.getElementById('startHour');
     const end = document.getElementById('endHour');
     const estimate = document.getElementById('estimate');
+    const submit = document.getElementById('submitBooking');
+    const customerName = document.getElementById('customerName');
+    const customerPhone = document.getElementById('customerPhone');
     const slotButtons = [...document.querySelectorAll('.sc-flow-slots button[data-hour]')];
-    function updateEstimate() {
-        const a = Number(start.value), b = Number(end.value);
-        const available = b > a && slots.filter(s => s.Hour >= a && s.Hour < b).length === b - a && slots.filter(s => s.Hour >= a && s.Hour < b).every(s => s.Available);
+    function isAvailableRange(a, b) {
+        if (!Number.isInteger(a) || !Number.isInteger(b) || b <= a) return false;
+        for (let hour = a; hour < b; hour++) {
+            if (!availableHours.has(hour)) return false;
+        }
+        return true;
+    }
+    function syncTime() {
+        for (const option of start.options) option.disabled = !availableHours.has(Number(option.value));
+        if (!availableHours.has(Number(start.value))) start.value = String([...availableHours][0]);
+        const a = Number(start.value);
+        for (const option of end.options) option.disabled = !isAvailableRange(a, Number(option.value));
+        if (!end.value || end.selectedOptions[0]?.disabled) end.value = String(a + 1);
+        const b = Number(end.value);
+        const valid = isAvailableRange(a, b);
         const amount = (b - a) * Number(estimate.dataset.rate);
-        estimate.textContent = available ? `${b - a} giờ · ${amount.toLocaleString('vi-VN')} đ dự kiến` : 'Khung giờ không liền nhau, đã qua hoặc có ô bận.';
+        estimate.textContent = valid ? `${b - a} giờ · ${amount.toLocaleString('vi-VN')} đ dự kiến` : 'Chọn các giờ còn trống và liền nhau.';
+        end.setCustomValidity(valid ? '' : 'Giờ kết thúc phải sau giờ bắt đầu và các ô phải còn trống.');
+        submit.disabled = !valid;
         slotButtons.forEach(button => {
-            const selected = available && Number(button.dataset.hour) >= a && Number(button.dataset.hour) < b;
+            const selected = valid && Number(button.dataset.hour) >= a && Number(button.dataset.hour) < b;
             button.classList.toggle('is-selected', selected);
             button.setAttribute('aria-pressed', String(selected));
         });
     }
+    function validateName() {
+        const value = customerName.value.trim();
+        const valid = value.length >= 2 && value.length <= 120 && /^[\p{L}][\p{L}\p{M} .'-]*$/u.test(value);
+        customerName.setCustomValidity(valid ? '' : 'Họ tên phải có 2–120 ký tự, bắt đầu bằng chữ và không chứa số.');
+    }
+    function validatePhone() {
+        const valid = /^(?:0[35789][0-9]{8}|02[0-9]{8,9})$/.test(customerPhone.value.trim());
+        customerPhone.setCustomValidity(valid ? '' : 'Nhập số điện thoại Việt Nam hợp lệ, chỉ gồm 10–11 chữ số.');
+    }
     slotButtons.filter(button => !button.disabled).forEach(button => button.addEventListener('click', () => {
         start.value = button.dataset.hour;
         end.value = String(Number(button.dataset.hour) + 1);
-        updateEstimate();
+        syncTime();
     }));
-    start.addEventListener('change', updateEstimate);
-    end.addEventListener('change', updateEstimate);
-    updateEstimate();
+    start.addEventListener('change', syncTime);
+    end.addEventListener('change', syncTime);
+    customerName.addEventListener('input', validateName);
+    customerPhone.addEventListener('input', validatePhone);
+    form.addEventListener('submit', event => {
+        validateName();
+        validatePhone();
+        syncTime();
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+        }
+    });
+    syncTime();
 </script>
+}
 }

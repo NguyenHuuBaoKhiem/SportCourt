@@ -10,15 +10,16 @@ public class BookingCreateViewModel
     [Required(ErrorMessage = "Vui lòng chọn ngày.")]
     [DataType(DataType.Date)]
     public DateOnly Date { get; set; }
-    [Range(6, 21)]
+    [Range(6, 21, ErrorMessage = "Giờ bắt đầu phải từ 06:00 đến 21:00.")]
     public int StartHour { get; set; } = 6;
-    [Range(7, 22)]
+    [Range(7, 22, ErrorMessage = "Giờ kết thúc phải từ 07:00 đến 22:00.")]
     public int EndHour { get; set; } = 7;
     [Required(ErrorMessage = "Vui lòng nhập họ tên.")]
-    [StringLength(120)]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "Họ tên cần từ 2 đến 120 ký tự.")]
+    [RegularExpression(@"^[\p{L}][\p{L}\p{M} .'-]*$", ErrorMessage = "Họ tên chỉ được gồm chữ cái, dấu cách, dấu chấm, dấu nháy hoặc dấu gạch nối.")]
     public string FullName { get; set; } = "";
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
-    [StringLength(20)]
+    [RegularExpression(@"^(?:0[35789][0-9]{8}|02[0-9]{8,9})$", ErrorMessage = "Số điện thoại Việt Nam phải có 10–11 chữ số và đúng đầu số.")]
     public string Phone { get; set; } = "";
     public string? Notes { get; set; }
     public decimal QuotedHourlyRate { get; set; }

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SportCourt.Web.Data;
 using SportCourt.Web.Models;
@@ -13,6 +14,14 @@ public class BookingService(SportCourtDbContext db)
     public static DateTimeOffset AtVietnamTime(DateOnly date, int hour) =>
         new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, 0)), VietnamOffset).ToUniversalTime();
     public static string NormalizePhone(string phone) => new(phone.Where(char.IsAsciiDigit).ToArray());
+    public static bool IsValidCustomerName(string? name)
+    {
+        var value = name?.Trim();
+        return value is { Length: >= 2 and <= 120 } &&
+            Regex.IsMatch(value, @"^[\p{L}][\p{L}\p{M} .'-]*$");
+    }
+    public static bool IsValidVietnamPhone(string? phone) =>
+        phone is not null && Regex.IsMatch(phone, @"^(?:0[35789][0-9]{8}|02[0-9]{8,9})$");
     public static decimal? CalculateTotalAmount(decimal hourlyRate, int hours)
     {
         const decimal maxAmount = 9_999_999_999.99m;
@@ -65,18 +74,24 @@ public class BookingService(SportCourtDbContext db)
                 && !bookings.Any(b => b.StartsAt < slotEnd && b.EndsAt > slotStart)
                 && !blocks.Any(b => b.StartsAt < slotEnd && b.EndsAt > slotStart)));
         }
+        var firstAvailable = model.Slots.FirstOrDefault(slot => slot.Available);
+        if (firstAvailable is not null)
+        {
+            model.StartHour = firstAvailable.Hour;
+            model.EndHour = firstAvailable.Hour + 1;
+        }
         return model;
     }
 
     public async Task<(Booking? Booking, string? Error)> CreateAsync(BookingCreateViewModel input, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(input.FullName) || input.FullName.Trim().Length > 120)
+        if (!IsValidCustomerName(input.FullName))
             return (null, "Vui lòng nhập họ tên hợp lệ.");
         var today = DateOnly.FromDateTime(VietnamNow.DateTime);
-        if (input.Date < today || input.StartHour < 6 || input.EndHour > 22 || input.EndHour <= input.StartHour)
+        if (input.Date < today || input.StartHour is < 6 or > 21 || input.EndHour is < 7 or > 22 || input.EndHour <= input.StartHour)
             return (null, "Ngày hoặc khung giờ không hợp lệ.");
-        var phone = NormalizePhone(input.Phone);
-        if (phone.Length is < 9 or > 15 || !phone.StartsWith('0'))
+        var phone = input.Phone?.Trim() ?? "";
+        if (!IsValidVietnamPhone(phone))
             return (null, "Số điện thoại không hợp lệ.");
         var start = AtVietnamTime(input.Date, input.StartHour);
         var end = AtVietnamTime(input.Date, input.EndHour);

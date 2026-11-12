@@ -88,6 +88,28 @@ main:has(> .sc-public-flow) { max-width: none; padding: 0; }
 .sc-flow-slots button.sc-slot-free { cursor: pointer; }
 .sc-flow-slots button.sc-slot-free:hover, .sc-flow-slots button.sc-slot-free.is-selected { color: #0c1930; border-color: var(--sc-accent); background: var(--sc-accent); }
 .sc-flow-slots button.sc-slot-busy { cursor: not-allowed; opacity: .75; }
+.sc-schedule-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sc-schedule-heading h2 { margin: .25rem 0 0; font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 750; }
+.sc-schedule-hours { color: var(--sc-muted); font-size: .85rem; }
+.sc-date-form { display: flex; align-items: end; gap: .7rem; flex-wrap: wrap; margin: 1.1rem 0 1.2rem; }
+.sc-date-form > div { min-width: 210px; }
+.sc-date-form .form-label { margin-bottom: .4rem; }
+.sc-date-form .btn { min-height: 44px; }
+.sc-slot-guide { color: var(--sc-muted); margin: 0 0 .7rem; font-size: .9rem; }
+.sc-slot-empty { margin: 0; padding: 1rem; border: 1px dashed #67788d; border-radius: .7rem; background: #172a46; color: var(--sc-muted); }
+.sc-booking-schedule .sc-flow-slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .45rem; }
+.sc-booking-schedule .sc-flow-slots button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .15rem; min-width: 0; min-height: 57px; padding: .5rem .65rem; text-align: left; }
+.sc-booking-schedule .sc-flow-slots button strong { font-size: .97rem; line-height: 1.1; }
+.sc-booking-schedule .sc-flow-slots button span { font-size: .7rem; line-height: 1.2; font-weight: 500; }
+.sc-booking-schedule .sc-flow-slots button.sc-slot-busy { opacity: .48; }
+.sc-time-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; max-width: 650px; }
+.sc-time-controls > div { min-width: 0; }
+.sc-time-controls .form-label { display: block; margin-bottom: .45rem; }
+.sc-time-controls .form-select { height: 48px; margin: 0; }
+.sc-field-help { display: block; margin: .35rem 0 .7rem; color: var(--sc-muted); font-size: .8rem; }
+.sc-field-error { display: block; color: #ffc1bb; font-size: .8rem; }
+.sc-field-error:empty { display: none; }
+.sc-flow-form #estimate { margin-top: .25rem; }
 .sc-flow-form { margin-top: 1rem; }
 .sc-flow-form .btn-primary { min-height: 44px; }
 .sc-public-flow #estimate { padding: .7rem .9rem; border: 1px solid var(--sc-line); border-radius: .65rem; background: #101e35; color: var(--sc-accent); }
@@ -105,8 +127,16 @@ main:has(> .sc-public-flow) { max-width: none; padding: 0; }
 .sc-result-succeeded { border-color: #477665; background: #203d3c; }
 .sc-result-failed, .sc-result-expired { border-color: #91585b; background: #422b3a; }
 @media (max-width: 575px) {
+    .sc-booking-schedule .sc-flow-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sc-booking-schedule .sc-flow-slots button { padding: .45rem; }
+    .sc-booking-schedule .sc-flow-slots button strong { font-size: .86rem; }
+    .sc-time-controls { gap: .6rem; }
+    .sc-date-form > div { flex: 1 1 100%; }
     .sc-flow-content { padding-top: 1rem; }
     .sc-flow-content .btn { min-height: 44px; }
     .sc-flow-content form > .btn,
     .sc-flow-form button[type="submit"] { width: 100%; }
+}
+@media (min-width: 576px) and (max-width: 900px) {
+    .sc-booking-schedule .sc-flow-slots { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
