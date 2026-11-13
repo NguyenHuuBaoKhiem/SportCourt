@@ -41,12 +41,13 @@ public sealed class VnpayCallbackController(SportCourtDbContext db, IConfigurati
     }
 
     [HttpGet("/Payments/VnpayReturn")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Return([FromQuery(Name = "vnp_TxnRef")] string? txnRef,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(txnRef))
         {
-            return Content("Khong tim thay giao dich.", "text/plain; charset=utf-8");
+            return View("Return", model: "Không tìm thấy giao dịch.");
         }
 
         var status = await db.VnpayPaymentAttempts.AsNoTracking()
@@ -55,12 +56,12 @@ public sealed class VnpayCallbackController(SportCourtDbContext db, IConfigurati
             .SingleOrDefaultAsync(cancellationToken);
         var message = status switch
         {
-            "succeeded" => "Da ghi nhan ket qua thanh toan. Vui long tra cuu don de xem trang thai dat san.",
-            "failed" => "Thanh toan khong thanh cong.",
-            "expired" => "Giao dich da het han.",
-            "pending" => "Dang cho xac nhan tu VNPay. Vui long kiem tra lai sau.",
-            _ => "Khong tim thay giao dich."
+            "succeeded" => "Đã ghi nhận khoản thanh toán. Tra cứu đơn để xem trạng thái đặt sân.",
+            "failed" => "Thanh toán không thành công.",
+            "expired" => "Giao dịch đã hết hạn.",
+            "pending" => "Đang chờ xác nhận từ VNPay. Vui lòng kiểm tra lại sau.",
+            _ => "Không tìm thấy giao dịch."
         };
-        return Content(message, "text/plain; charset=utf-8");
+        return View("Return", model: message);
     }
 }

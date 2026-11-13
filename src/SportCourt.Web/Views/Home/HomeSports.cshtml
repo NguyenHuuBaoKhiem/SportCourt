@@ -1,34 +1,49 @@
-@model IReadOnlyList<SportCourt.Web.ViewModels.SportChoiceViewModel>
+@model IReadOnlyList<SportChoiceViewModel>
 @{
-    var sports = new Dictionary<string, (string Icon, string Caption)>(StringComparer.OrdinalIgnoreCase)
+    var stories = new[]
     {
-        ["Bóng đá"] = ("⚽", "Tìm sân cho trận đấu cùng đồng đội"),
-        ["Bóng chuyền"] = ("🏐", "Khám phá sân cho buổi chơi theo đội"),
-        ["Bóng rổ"] = ("🏀", "Chọn sân cho trận bóng tiếp theo"),
-        ["Pickleball"] = ("🏓", "Khám phá sân cho trận đơn hoặc đôi"),
-        ["Cầu lông"] = ("🏸", "Tìm sân để tập luyện hoặc thi đấu")
+        (Code: "football", Note: "Hẹn đồng đội cho trận tiếp theo.", Alt: "Cầu thủ chuẩn bị sút bóng trên sân cỏ dưới đèn"),
+        (Code: "basketball", Note: "Từ buổi tập ném rổ đến trận đấu cùng đội.", Alt: "Cầu thủ bật nhảy lên rổ ở sân ngoài trời"),
+        (Code: "volleyball", Note: "Tập cùng đội, chơi hết mình qua từng pha bóng.", Alt: "Vận động viên bật nhảy đập bóng qua lưới"),
+        (Code: "pickleball", Note: "Chọn sân cho trận đơn hoặc trận đôi.", Alt: "Người chơi vươn vợt đón bóng pickleball"),
+        (Code: "badminton", Note: "Dành cho buổi tập và những trận cầu cuối tuần.", Alt: "Người chơi lao tới đỡ cầu lông trong nhà")
     };
+    var sports = Model.ToLookup(sport => sport.Code, StringComparer.OrdinalIgnoreCase);
 }
-<section class="sc-section sc-container" aria-labelledby="sports-heading">
-    <div class="sc-section-heading">
-        <div>
-            <span class="sc-kicker">DANH MỤC THỂ THAO</span>
-            <h2 id="sports-heading">Chọn Bộ Môn Bạn Yêu Thích</h2>
-            <p>Khám phá danh sách sân theo từng môn thể thao.</p>
-        </div>
-        <a asp-controller="Courts" asp-action="Index" class="sc-text-link">Khám phá tất cả sân →</a>
-    </div>
-    <div class="sc-sport-grid">
-        @foreach (var sport in Model)
+<section class="sc-sports" aria-labelledby="sports-heading">
+    <div class="sc-shell">
+        <header class="sc-sports-intro">
+            <div>
+                <p class="sc-eyebrow">Bộ môn</p>
+                <h2 id="sports-heading">Bạn chơi <em>môn gì?</em></h2>
+            </div>
+            <p>Chọn môn để xem sân, giá thuê và khung giờ có thể đặt.</p>
+        </header>
+        @foreach (var story in stories)
         {
-            var (icon, caption) = sports.GetValueOrDefault(sport.Name, ("◈", "Khám phá các sân đang hoạt động"));
-            <a class="sc-sport-card" asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">
-                <span class="sc-sport-mark" aria-hidden="true">@icon</span>
-                <strong>@sport.Name</strong>
-                <span class="sc-sport-description">@caption</span>
-                <span class="sc-sport-action">Xem sân →</span>
-            </a>
+            var sport = sports[story.Code].FirstOrDefault();
+            if (sport is null)
+            {
+                continue;
+            }
+
+            <article class="sc-sport-story sc-sport-@story.Code" data-scene>
+                <div class="sc-sport-copy">
+                    <h3>@sport.Name</h3>
+                    <p>@story.Note</p>
+                    <a class="sc-arrow-link" asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">
+                        Xem sân @(story.Code == "pickleball" ? sport.Name : sport.Name.ToLowerInvariant()) <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+                <figure class="sc-sport-poster">
+                    <img src="@Url.Content($"~/cinema/{story.Code}.jpg")" asp-append-version="true"
+                         alt="" loading="lazy" decoding="async" width="585" height="437" />
+                </figure>
+                <figure class="sc-sport-action">
+                    <img src="@Url.Content($"~/cinema/{story.Code}-action.jpg")" asp-append-version="true"
+                         alt="@story.Alt" loading="lazy" decoding="async" width="585" height="437" />
+                </figure>
+            </article>
         }
     </div>
 </section>
-

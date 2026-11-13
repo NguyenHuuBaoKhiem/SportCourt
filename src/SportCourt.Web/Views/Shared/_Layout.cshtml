@@ -1,34 +1,32 @@
+@{
+    var isLanding = (ViewContext.RouteData.Values["controller"] as string) == "Home" &&
+        (ViewContext.RouteData.Values["action"] as string) == "Index";
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
-    @if (IsSectionDefined("PublicPageStyles"))
-    {
-        <meta name="color-scheme" content="dark" />
-        <style>html, body { background-color: #0c1930; color: #f8fbff; }</style>
-    }
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - SportCourt</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    @await RenderSectionAsync("PublicPageStyles", required: false)
+    <link rel="stylesheet" href="~/lib/inter/inter.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/customer.css" asp-append-version="true" />
+    @if (isLanding)
+    {
+        <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    }
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-lg bg-white border-bottom">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">SportCourt</a>
-                <span class="navbar-text">Sân thể thao cho mọi người</span>
-            </div>
-        </nav>
-    </header>
-    <main class="container" role="main">
+<body class="@(isLanding ? "sc-public sc-landing" : "sc-public")" id="top">
+    <a class="sc-skip" href="#main-content">Đến nội dung chính</a>
+    <partial name="_PublicHeader" />
+    <main id="main-content" tabindex="-1">
         @RenderBody()
     </main>
-    <footer class="border-top py-3 text-muted">
-        <div class="container">SportCourt</div>
-    </footer>
+    <partial name="_PublicFooter" />
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/public-navigation.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,10 @@
+@model string
+@{ ViewData["Title"] = "Kết quả thanh toán"; }
+
+<div class="sc-shell sc-customer-page sc-narrow">
+    <header class="sc-page-heading"><h1>Kết quả thanh toán</h1></header>
+    <section class="sc-panel" aria-label="Trạng thái giao dịch">
+        <p role="status">@Model</p>
+        <a asp-controller="BookingLookup" asp-action="Index" class="btn btn-primary">Tra cứu đơn</a>
+    </section>
+</div>

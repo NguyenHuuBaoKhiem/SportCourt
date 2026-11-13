@@ -1,80 +1,60 @@
 @model BookingLookupViewModel
-@{
-    ViewData["Title"] = "Tra cứu đơn đặt sân";
-}
+@{ ViewData["Title"] = "Tra cứu đơn đặt sân"; }
 
-@section PublicPageStyles {
-    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/booking-lookup.css" asp-append-version="true" />
-}
+<div class="sc-shell sc-customer-page sc-narrow">
+    <header class="sc-page-heading">
+        <h1>Tra cứu đơn</h1>
+        <p>Nhập mã đặt sân và số điện thoại đã dùng lúc đặt sân.</p>
+    </header>
+    <form asp-controller="BookingLookup" asp-action="Index" method="post" class="sc-panel sc-form" novalidate>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label asp-for="BookingCode" class="form-label"></label>
+                <input asp-for="BookingCode" class="form-control" autocomplete="off" autocapitalize="characters"
+                       spellcheck="false" required aria-describedby="booking-code-error" />
+                <span asp-validation-for="BookingCode" id="booking-code-error" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel"
+                       required aria-describedby="booking-phone-error" />
+                <span asp-validation-for="Phone" id="booking-phone-error" class="text-danger"></span>
+            </div>
+            <div class="col-12"><button type="submit" class="btn btn-primary">Tra cứu</button></div>
+        </div>
+        @if (Model.NotFound)
+        {
+            <p class="text-danger mb-0 mt-3" role="alert">Không tìm thấy đơn đặt sân.</p>
+        }
+    </form>
 
-<div class="sc-home sc-booking-lookup">
-    <partial name="~/Views/Home/HomeNavigation.cshtml" />
+    @if (Model.Result is { } result)
+    {
+        var vietnam = TimeSpan.FromHours(7);
+        var start = result.StartsAt.ToOffset(vietnam);
+        var end = result.EndsAt.ToOffset(vietnam);
+        var endLabel = start.Date == end.Date ? end.ToString("HH:mm") : end.ToString("dd/MM/yyyy HH:mm");
+        var statusLabel = result.Status == "expired" ? "Đã hết hạn giữ chỗ" : AdminUi.Status(result.Status);
 
-    <div class="sc-lookup-content">
-        <section class="sc-search sc-lookup-card" aria-labelledby="booking-lookup-title">
-            <h1 id="booking-lookup-title">Tra cứu đơn đặt sân</h1>
-            <p class="sc-lookup-hint">Nhập mã đặt sân và số điện thoại đã dùng lúc đặt sân.</p>
-
-            <form asp-controller="BookingLookup" asp-action="Index" method="post" class="sc-lookup-form" novalidate>
-                <div>
-                    <label asp-for="BookingCode" class="form-label"></label>
-                    <input asp-for="BookingCode" class="form-control" autocomplete="off" autocapitalize="characters"
-                           spellcheck="false" required aria-describedby="booking-code-error" />
-                    <span asp-validation-for="BookingCode" id="booking-code-error" class="sc-lookup-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Phone" class="form-label"></label>
-                    <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel"
-                           required aria-describedby="booking-phone-error" />
-                    <span asp-validation-for="Phone" id="booking-phone-error" class="sc-lookup-error"></span>
-                </div>
-                <div class="sc-lookup-action">
-                    <button type="submit" class="btn sc-btn-primary">Tra cứu</button>
-                </div>
-            </form>
-
-            @if (Model.NotFound)
+        <section class="sc-panel mt-4" aria-labelledby="booking-lookup-result">
+            <h2 id="booking-lookup-result">Đơn @result.Payment.BookingCode</h2>
+            <p class="sc-page-tag">@statusLabel</p>
+            <dl class="sc-data">
+                <div><dt>Sân</dt><dd>@result.CourtName</dd></div>
+                <div><dt>Môn thể thao</dt><dd>@result.SportName</dd></div>
+                <div><dt>Giờ chơi</dt><dd>@start.ToString("dd/MM/yyyy HH:mm") – @endLabel</dd></div>
+                <div><dt>Tổng tiền</dt><dd>@AdminUi.Money(result.Payment.TotalAmount)</dd></div>
+                <div><dt>Đã thanh toán</dt><dd>@AdminUi.Money(result.Payment.PaidAmount)</dd></div>
+                <div><dt>Còn lại</dt><dd>@AdminUi.Money(result.Payment.RemainingAmount)</dd></div>
+            </dl>
+            @if (result.DepositPhone is { } depositPhone)
             {
-                <p class="sc-lookup-not-found" role="alert">Không tìm thấy đơn đặt sân</p>
+                <form asp-controller="Deposit" asp-action="Start" method="post" class="mt-3">
+                    <input type="hidden" name="BookingCode" value="@result.Payment.BookingCode" />
+                    <input type="hidden" name="Phone" value="@depositPhone" />
+                    <button type="submit" class="btn btn-primary">Thanh toán cọc</button>
+                </form>
             }
         </section>
-
-        @if (Model.Result is { } result)
-        {
-            var vietnam = TimeSpan.FromHours(7);
-            var start = result.StartsAt.ToOffset(vietnam);
-            var end = result.EndsAt.ToOffset(vietnam);
-            var endLabel = start.Date == end.Date ? end.ToString("HH:mm") : end.ToString("dd/MM/yyyy HH:mm");
-            var statusLabel = result.Status == "expired" ? "Đã hết hạn giữ chỗ" : AdminUi.Status(result.Status);
-            <section class="sc-search sc-lookup-card" aria-labelledby="booking-lookup-result">
-                <header class="sc-lookup-result-header">
-                    <h2 id="booking-lookup-result">Đơn @result.Payment.BookingCode</h2>
-                    <span class="sc-lookup-status" data-status="@result.Status">@statusLabel</span>
-                </header>
-
-                <dl class="sc-lookup-data">
-                    <div><dt>Sân</dt><dd>@result.CourtName</dd></div>
-                    <div><dt>Môn thể thao</dt><dd>@result.SportName</dd></div>
-                    <div><dt>Giờ chơi</dt><dd>@start.ToString("dd/MM/yyyy HH:mm") – @endLabel</dd></div>
-                </dl>
-
-                <dl class="sc-lookup-data">
-                    <div><dt>Tổng tiền</dt><dd>@AdminUi.Money(result.Payment.TotalAmount)</dd></div>
-                    <div><dt>Đã thanh toán</dt><dd>@AdminUi.Money(result.Payment.PaidAmount)</dd></div>
-                    <div><dt>Còn lại</dt><dd class="sc-price">@AdminUi.Money(result.Payment.RemainingAmount)</dd></div>
-                </dl>
-
-                @if (result.DepositPhone is { } depositPhone)
-                {
-                    <form asp-controller="Deposit" asp-action="Start" method="post" class="sc-lookup-action">
-                        <input type="hidden" name="BookingCode" value="@result.Payment.BookingCode" />
-                        <input type="hidden" name="Phone" value="@depositPhone" />
-                        <button type="submit" class="btn sc-btn-primary">Thanh toán cọc</button>
-                    </form>
-                }
-            </section>
-        }
-    </div>
+    }
 </div>

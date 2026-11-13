@@ -1,0 +1,24 @@
+<footer class="sc-public-footer">
+    <div class="sc-shell">
+        <div class="sc-footer-links">
+            <a class="sc-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true"></span> SportCourt</a>
+            <nav aria-label="Liên kết chân trang">
+                <a asp-controller="Courts" asp-action="Index">Danh sách sân</a>
+                <a asp-controller="BookingLookup" asp-action="Index">Tra cứu đơn</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="AdminCourts" asp-action="Index">Quản lý sân</a>
+                }
+                else
+                {
+                    <a asp-controller="StaffAuth" asp-action="Login">Nhân viên</a>
+                }
+            </nav>
+        </div>
+        <partial name="_PublicCourtRegions" />
+        <div class="sc-footer-bottom">
+            <small>© @DateTime.Today.Year SportCourt</small>
+            <a href="#top">Về đầu trang ↑</a>
+        </div>
+    </div>
+</footer>

@@ -1,49 +1,68 @@
 (() => {
-    const desktopMotion = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
-    if (!("IntersectionObserver" in window) || typeof Element.prototype.animate !== "function") {
-        return;
+    const hero = document.querySelector("[data-hero]");
+    const sportsIntro = document.querySelector(".sc-sports-intro");
+    const scenes = [...document.querySelectorAll("[data-scene]")];
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    function entranceProgress(top, viewportHeight, distance) {
+        const progress = clamp((viewportHeight - top) / distance, 0, 1);
+        return (1 - (1 - progress) ** 2).toFixed(3);
     }
 
-    const targets = document.querySelectorAll([
-        ".sc-home section[aria-labelledby='sports-heading'] > div",
-        ".sc-home #san-noi-bat > .sc-section-heading",
-        ".sc-home #san-noi-bat > .sc-court-grid",
-        ".sc-home .sc-collections > header",
-        ".sc-home .sc-collection-grid"
-    ].join(", "));
+    function paint() {
+        frame = 0;
+        const height = window.innerHeight;
+        const heroBounds = hero.getBoundingClientRect();
+        const introBounds = sportsIntro.getBoundingClientRect();
+        const sceneBounds = scenes.map(scene => [scene, scene.getBoundingClientRect()]);
 
-    const observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            if (!entry.isIntersecting) {
-                continue;
-            }
-
-            observer.unobserve(entry.target);
-            if (desktopMotion.matches && !entry.target.contains(document.activeElement)) {
-                entry.target.animate(
-                    [
-                        { opacity: 0.4, transform: "translateY(12px)" },
-                        { opacity: 1, transform: "translateY(0)" }
-                    ],
-                    { duration: 240, easing: "ease-out" }
-                );
-            }
-        }
-    }, { rootMargin: "0px 0px -24px 0px" });
-
-    function watchUpcomingContent() {
-        observer.disconnect();
-        if (!desktopMotion.matches) {
-            return;
+        if (heroBounds.bottom > 0) {
+            const progress = clamp(-heroBounds.top / heroBounds.height, 0, 1);
+            hero.style.setProperty("--hero-travel", `${(progress * heroBounds.height * 0.32).toFixed(2)}px`);
+            hero.style.setProperty("--hero-scale", (1 + progress * 0.18).toFixed(3));
         }
 
-        for (const target of targets) {
-            if (target.getBoundingClientRect().top >= window.innerHeight) {
-                observer.observe(target);
-            }
+        sportsIntro.style.setProperty("--intro-entry", entranceProgress(introBounds.top, height, height * 0.38));
+
+        for (const [scene, bounds] of sceneBounds) {
+            scene.toggleAttribute("data-scene-offscreen", bounds.top > height * 0.82);
+            if (bounds.bottom <= 0 || bounds.top >= height) continue;
+            const center = bounds.top + bounds.height / 2;
+            const travel = clamp((height / 2 - center) / height, -0.5, 0.5);
+            const zoom = 1 - Math.abs(travel) * 0.8;
+            scene.style.setProperty("--scene-travel", travel.toFixed(3));
+            scene.style.setProperty("--scene-zoom", zoom.toFixed(3));
         }
     }
 
-    watchUpcomingContent();
-    desktopMotion.addEventListener("change", watchUpcomingContent);
+    function schedule() {
+        if (!frame && !preference.matches) {
+            frame = requestAnimationFrame(paint);
+        }
+    }
+
+    function syncPreference() {
+        if (preference.matches) {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            hero.style.removeProperty("--hero-travel");
+            hero.style.removeProperty("--hero-scale");
+            sportsIntro.style.removeProperty("--intro-entry");
+            for (const scene of scenes) {
+                scene.removeAttribute("data-scene-offscreen");
+                scene.style.removeProperty("--scene-travel");
+                scene.style.removeProperty("--scene-zoom");
+            }
+        } else {
+            schedule();
+        }
+    }
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    preference.addEventListener("change", syncPreference);
+    syncPreference();
 })();

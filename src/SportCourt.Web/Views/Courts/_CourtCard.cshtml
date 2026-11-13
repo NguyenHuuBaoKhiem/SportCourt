@@ -1,27 +1,32 @@
-@model SportCourt.Web.ViewModels.CustomerCourtCardViewModel
+@model CustomerCourtCardViewModel
 @{
-    var vietnamese = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var illustration = Model.SportCode switch
+    {
+        "football" or "basketball" or "volleyball" or "pickleball" or "badminton" => Model.SportCode,
+        _ => "night-court"
+    };
 }
-
-<article class="card venue-court-card h-100">
-    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-    {
-        <img src="@Model.ImageUrl" alt="@(Model.ImageAltText ?? $"Ảnh sân {Model.Name}")"
-             class="card-img-top venue-card-image object-fit-cover" loading="lazy" />
-    }
-    else
-    {
-        <div class="venue-card-image venue-image-placeholder d-flex align-items-center justify-content-center card-img-top">
-            <span>Chưa có ảnh sân</span>
+<article class="sc-court-card h-100">
+    <div class="sc-court-photo">
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <img src="@Model.ImageUrl" alt="@(Model.ImageAltText ?? $"Ảnh sân {Model.Name}")" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <img src="@Url.Content($"~/cinema/{illustration}.jpg")" asp-append-version="true" alt="" loading="lazy" decoding="async" />
+            <span>Ảnh minh họa</span>
+        }
+    </div>
+    <div class="sc-court-meta">
+        <p class="sc-court-sport">@Model.SportName</p>
+        <h3>@Model.Name</h3>
+        <p class="sc-court-address">@Model.Location</p>
+        <div class="sc-court-link">
+            <span><strong>@AdminUi.Money(Model.HourlyRate)</strong> / giờ</span>
+            <a asp-controller="Courts" asp-action="Details" asp-route-id="@Model.Id" aria-label="Xem chi tiết sân @Model.Name">
+                Chi tiết <span aria-hidden="true">↗</span>
+            </a>
         </div>
-    }
-    <div class="card-body d-flex flex-column">
-        <span class="badge text-bg-primary align-self-start mb-2">@Model.SportName</span>
-        <h3 class="h5 card-title">@Model.Name</h3>
-        <p class="card-text text-muted mb-2">@Model.Location</p>
-        <p class="venue-price fw-semibold mb-3">@Model.HourlyRate.ToString("N0", vietnamese) đ <span class="fw-normal text-muted">/ giờ</span></p>
-        <a asp-controller="Courts" asp-action="Details" asp-route-id="@Model.Id"
-           class="btn btn-primary mt-auto">Xem chi tiết sân</a>
     </div>
 </article>
-

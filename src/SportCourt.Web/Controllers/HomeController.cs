@@ -13,7 +13,7 @@ public class HomeController(SportCourtDbContext db) : Controller
     {
         var sports = await db.Sports.AsNoTracking()
             .OrderBy(s => s.Id)
-            .Select(s => new SportChoiceViewModel { Id = s.Id, Name = s.Name })
+            .Select(s => new SportChoiceViewModel { Id = s.Id, Name = s.Name, Code = s.Code })
             .ToListAsync(cancellationToken);
         var featuredCourts = await CustomerCourtCatalog.LoadCardsAsync(db,
             db.Courts.AsNoTracking().Where(c => c.Status == "active")
@@ -23,8 +23,7 @@ public class HomeController(SportCourtDbContext db) : Controller
         {
             Sports = sports,
             FeaturedCourts = featuredCourts,
-            ActiveCourtCount = await db.Courts.AsNoTracking().CountAsync(c => c.Status == "active", cancellationToken),
-            CompletedBookingCount = await db.Bookings.AsNoTracking().CountAsync(b => b.Status == "completed", cancellationToken)
+            ActiveCourtCount = await db.Courts.AsNoTracking().CountAsync(c => c.Status == "active", cancellationToken)
         });
     }
 

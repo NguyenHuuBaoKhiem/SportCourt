@@ -14,42 +14,6 @@
     <partial name="_CourtForm" model="Model" />
 </form>
 
-<section class="admin-surface" aria-labelledby="images-heading">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 id="images-heading" class="mb-0">Ảnh sân</h2>
-        <a asp-action="AddImage" asp-route-courtId="@Model.Id" class="btn btn-outline-secondary" data-admin-panel>Thêm ảnh bằng URL</a>
-    </div>
-    @if (Model.Images.Count == 0)
-    {
-        <p class="text-muted">Sân chưa có ảnh.</p>
-    }
-    else
-    {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-            @foreach (var image in Model.Images)
-            {
-                <div class="col">
-                    <div class="card h-100">
-                        <img src="@image.ImageUrl" alt="@(image.AltText ?? "Ảnh sân")" class="card-img-top" />
-                        <div class="card-body">
-                            <p class="card-text text-truncate mb-1" title="@image.ImageUrl">@image.ImageUrl</p>
-                            <p class="card-text text-muted mb-1">Mô tả: @(image.AltText ?? "Chưa có")</p>
-                            <p class="card-text text-muted">Thứ tự: @image.SortOrder</p>
-                            <div class="d-flex gap-2">
-                                <a asp-action="EditImage" asp-route-id="@image.Id" class="btn btn-outline-secondary btn-sm" data-admin-panel>Sửa ảnh</a>
-                                <form asp-action="DeleteImage" asp-route-id="@image.Id" method="post" onsubmit="return confirm('Xóa ảnh này?');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Xóa ảnh</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</section>
-
 <section class="admin-surface" aria-labelledby="hours-heading">
     <h2 id="hours-heading" class="mb-2">Giờ mở cửa cố định</h2>
     <p class="text-muted">Mọi ngày từ 06:00 đến 22:00. Giờ mở cửa không chỉnh sửa trong trang quản trị.</p>

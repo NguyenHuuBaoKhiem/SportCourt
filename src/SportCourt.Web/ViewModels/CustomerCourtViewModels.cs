@@ -4,6 +4,7 @@ public class SportChoiceViewModel
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    public string Code { get; set; } = "";
 }
 
 public class CustomerCourtCardViewModel
@@ -11,6 +12,7 @@ public class CustomerCourtCardViewModel
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string SportName { get; set; } = "";
+    public string SportCode { get; set; } = "";
     public string Location { get; set; } = "";
     public decimal HourlyRate { get; set; }
     public string? ImageUrl { get; set; }

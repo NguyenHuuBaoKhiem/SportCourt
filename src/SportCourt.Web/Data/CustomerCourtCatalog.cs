@@ -17,6 +17,7 @@ public static class CustomerCourtCatalog
                 Id = court.Id,
                 Name = court.Name,
                 SportName = sport.Name,
+                SportCode = sport.Code,
                 Location = court.Location,
                 HourlyRate = court.HourlyRate
             }).ToListAsync(cancellationToken);

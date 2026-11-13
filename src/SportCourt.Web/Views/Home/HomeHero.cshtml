@@ -1,36 +1,25 @@
-@model SportCourt.Web.ViewModels.LandingViewModel
-<section class="sc-hero" id="tim-san" aria-labelledby="landing-title">
-    <div class="sc-hero-content">
-        <span class="sc-kicker">● SPORTCOURT · KHÁM PHÁ SÂN THỂ THAO</span>
-        <h1 id="landing-title">Tìm &amp; đặt sân thể thao <em>Cho trận tiếp theo</em></h1>
-        <p class="sc-hero-copy">Khám phá sân theo bộ môn, xem địa chỉ và giá thuê trước khi chọn sân cho buổi chơi tiếp theo.</p>
-
-        <div class="sc-search">
-            <nav class="sc-quick-sports" aria-label="Tìm nhanh theo môn">
-                <a class="sc-pill-active" asp-controller="Courts" asp-action="Index">✦ Tất cả môn</a>
-                @foreach (var sport in Model.Sports)
-                {
-                    <a asp-controller="Courts" asp-action="Index" asp-route-sportId="@sport.Id">@sport.Name</a>
-                }
-            </nav>
-            <form asp-controller="Courts" asp-action="Index" asp-antiforgery="false" method="get" class="sc-search-form">
-                <div>
-                    <label for="sportId">Môn thể thao</label>
-                    <select class="form-select" id="sportId" name="sportId">
-                        <option value="">Tất cả môn thể thao</option>
-                        @foreach (var sport in Model.Sports)
-                        {
-                            <option value="@sport.Id">@sport.Name</option>
-                        }
-                    </select>
-                </div>
-                <button type="submit" class="btn sc-btn-primary">⌕ Tìm sân</button>
-            </form>
-            <div class="sc-search-footer">
-                <a href="#san-noi-bat">Khám phá sân nổi bật →</a>
-                <a href="#cach-dat-san">Cách đặt sân ↓</a>
+@model LandingViewModel
+<section class="sc-hero" id="tim-san" aria-labelledby="landing-title" data-hero>
+    <div class="sc-hero-visual" aria-hidden="true">
+        <img src="~/cinema/hero.jpg" asp-append-version="true" alt="" width="1672" height="941" fetchpriority="high" />
+    </div>
+    <div class="sc-shell sc-hero-inner">
+        <div class="sc-hero-content">
+            <p class="sc-eyebrow">Đặt sân thể thao trực tuyến</p>
+            <h1 id="landing-title">Sân đã sáng.<br /><em>Đến giờ chơi.</em></h1>
+            <p class="sc-hero-copy">Tìm sân cho trận tiếp theo, chọn giờ còn trống và đặt cọc trực tuyến cùng SportCourt.</p>
+            <div class="sc-actions">
+                <a class="sc-button" asp-controller="Courts" asp-action="Index">Tìm sân ngay <span aria-hidden="true">↗</span></a>
+                <a class="sc-button sc-button-ghost" asp-controller="BookingLookup" asp-action="Index">Tra cứu đơn</a>
             </div>
+        </div>
+        <div class="sc-hero-rail">
+            <div class="sc-hero-facts">
+                <div><strong>@Model.Sports.Count</strong><span>Bộ môn</span></div>
+                <div><strong>@Model.ActiveCourtCount</strong><span>Sân đang hoạt động</span></div>
+                <div><strong>06:00–22:00</strong><span>Mở cửa hằng ngày</span></div>
+            </div>
+            <a class="sc-scroll-link" href="#sports-heading">Khám phá bộ môn <span aria-hidden="true">↓</span></a>
         </div>
     </div>
 </section>
-

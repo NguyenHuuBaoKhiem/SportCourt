@@ -1,31 +1,11 @@
-@model SportCourt.Web.ViewModels.LandingViewModel
-@{ ViewData["Title"] = "Trang chủ"; }
-@section PublicPageStyles {
-    <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
-}
-<div class="sc-home">
-    <partial name="HomeNavigation" />
-    <partial name="HomeHero" model="Model" />
-    <partial name="HomeStatistics" model="Model" />
-    <partial name="HomeSports" model="Model.Sports" />
-    <partial name="HomeFeaturedCourts" model="Model" />
-    <partial name="HomeCourtCollections" model="Model" />
-    <partial name="HomeBookingSteps" />
-    <partial name="HomeCourtDiscovery" model="Model" />
-    <partial name="HomeCourtManagement" model="Model" />
-    <partial name="HomeCourtRegions" />
-    <partial name="HomeFaq" />
-    <partial name="HomeFooter" model="Model" />
-</div>
+@model LandingViewModel
+@{ ViewData["Title"] = "Đặt sân thể thao"; }
 
-
-
-
-
-
-
-
+<partial name="HomeHero" model="Model" />
+<partial name="HomeSports" model="Model.Sports" />
+<partial name="HomeFeaturedCourts" model="Model" />
+<partial name="HomeBookingSteps" />
+<partial name="HomeFaq" />
 
 @section Scripts {
     <script src="~/js/home-motion.js" asp-append-version="true" defer></script>

@@ -1,0 +1,20 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var isHome = controller == "Home" && action == "Index";
+    var isLookup = controller == "BookingLookup";
+    var isCatalog = controller == "Courts" && action == "Index";
+}
+<header class="sc-nav-bar" data-public-nav>
+    <nav class="sc-nav" aria-label="Điều hướng chính">
+        <a class="sc-brand" asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)">
+            <span class="sc-brand-mark" aria-hidden="true"></span> SportCourt
+        </a>
+        <div class="sc-nav-links">
+            <a asp-controller="Home" asp-action="Index" asp-fragment="sports-heading">Bộ môn</a>
+            <a asp-controller="Home" asp-action="Index" asp-fragment="cach-dat-san">Cách đặt sân</a>
+            <a asp-controller="BookingLookup" asp-action="Index" aria-current="@(isLookup ? "page" : null)">Tra cứu đơn</a>
+            <a asp-controller="Courts" asp-action="Index" aria-current="@(isCatalog ? "page" : null)">Tìm sân</a>
+        </div>
+    </nav>
+</header>

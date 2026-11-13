@@ -1,36 +1,26 @@
 @{
     var questions = new[]
     {
-        (Question: "Làm sao để tìm sân theo môn?", Answer: "Chọn môn trong bảng tìm sân ở đầu trang hoặc trong mục Danh mục thể thao."),
-        (Question: "Tôi xem giá thuê sân ở đâu?", Answer: "Giá thuê theo giờ nằm trên thẻ sân và trang chi tiết của từng sân."),
-        (Question: "Tôi xem địa chỉ và ảnh sân ở đâu?", Answer: "Chọn một sân để mở trang chi tiết. Tại đó bạn có thể xem vị trí, ảnh và thông tin về sân."),
-        (Question: "Sân mở cửa trong khung giờ nào?", Answer: "Khung giờ tiêu chuẩn là 06:00–22:00. Bạn có thể xem giờ mở cửa của từng ngày trên trang chi tiết sân."),
-        (Question: "Tôi bắt đầu đặt sân ở đâu?", Answer: "Mở trang chi tiết của sân bạn muốn chơi và chọn Đặt sân để tiếp tục.")
+        (Question: "Tôi xem giá thuê và địa chỉ sân ở đâu?", Answer: "Danh sách sân hiển thị giá theo giờ và địa chỉ. Mở chi tiết sân để xem ảnh, giờ mở cửa và thông tin đặt sân."),
+        (Question: "Tôi có thể đặt nhiều giờ liên tiếp không?", Answer: "Có. Chọn các ô giờ trống liền nhau trong lịch 06:00–22:00. Mỗi ô kéo dài một giờ."),
+        (Question: "Nếu tôi chưa kịp đặt cọc thì sao?", Answer: "Hệ thống giữ chỗ trong 15 phút kể từ khi tạo đơn. Nếu hết hạn, khung giờ được trả lại lịch để khách khác đặt.")
     };
 }
-<section id="faq" class="sc-section sc-faq" aria-labelledby="faq-heading">
-    <header class="sc-regions-heading">
-        <span class="sc-kicker">ⓘ GIẢI ĐÁP THẮC MẮC</span>
-        <h2 id="faq-heading">Câu Hỏi Thường Gặp</h2>
-        <p>Thông tin cần biết khi tìm và chọn sân trên SportCourt.</p>
-    </header>
-    <div class="accordion sc-faq-list" id="homeFaq">
-        @for (var i = 0; i < questions.Length; i++)
-        {
-            var panelId = $"homeFaqPanel{i}";
-            var expanded = i == 0;
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button @(expanded ? "" : "collapsed")" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#@panelId"
-                            aria-expanded="@(expanded ? "true" : "false")" aria-controls="@panelId">
-                        @questions[i].Question
-                    </button>
-                </h3>
-                <div id="@panelId" class="accordion-collapse collapse @(expanded ? "show" : "")" data-bs-parent="#homeFaq">
-                    <div class="accordion-body">@questions[i].Answer</div>
-                </div>
-            </div>
-        }
+<section id="faq" class="sc-faq" aria-labelledby="faq-heading">
+    <div class="sc-shell sc-faq-inner">
+        <h2 id="faq-heading">Câu hỏi thường gặp</h2>
+        <div>
+            @foreach (var item in questions)
+            {
+                <details>
+                    <summary>@item.Question</summary>
+                    <p>@item.Answer</p>
+                </details>
+            }
+            <details>
+                <summary>Tôi tra cứu đơn đã đặt như thế nào?</summary>
+                <p>Dùng mã đơn và số điện thoại đã đăng ký để <a asp-controller="BookingLookup" asp-action="Index">xem trạng thái và số tiền đã thanh toán</a>.</p>
+            </details>
+        </div>
     </div>
 </section>
