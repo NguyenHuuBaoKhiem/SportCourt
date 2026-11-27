@@ -1,27 +1,42 @@
 @model CustomerCourtListViewModel
 @{ ViewData["Title"] = "Danh sách sân"; }
 
-<div class="sc-shell sc-customer-page">
+<div class="sc-shell sc-customer-page" data-court-catalog>
     <header class="sc-page-heading">
         <h1>Danh sách sân</h1>
         <p>Chọn môn thể thao để tìm sân đang hoạt động.</p>
     </header>
 
     <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Lọc theo môn thể thao">
-        <a asp-action="Index" class="btn @(Model.SelectedSportId is null ? "btn-primary" : "btn-outline-primary")"
+        <a asp-action="Index" data-court-filter class="btn @(Model.SelectedSportId is null ? "btn-primary" : "btn-outline-primary")"
            aria-current="@(Model.SelectedSportId is null ? "page" : null)">Tất cả</a>
         @foreach (var sport in Model.Sports)
         {
-            <a asp-action="Index" asp-route-sportId="@sport.Id"
+            <a asp-action="Index" asp-route-sportId="@sport.Id" data-court-filter
                class="btn @(Model.SelectedSportId == sport.Id ? "btn-primary" : "btn-outline-primary")"
                aria-current="@(Model.SelectedSportId == sport.Id ? "page" : null)">@sport.Name</a>
         }
     </nav>
 
+    @if (Model.Sports.Any(s => s.Id == Model.SelectedSportId && s.Code == "football"))
+    {
+        <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Lọc loại sân bóng đá">
+            <a asp-action="Index" asp-route-sportId="@Model.SelectedSportId" data-court-filter
+               class="btn @(Model.SelectedFootballTeamSize is null ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedFootballTeamSize is null ? "page" : null)">Tất cả loại sân</a>
+            @foreach (var size in new[] { 5, 7, 11 })
+            {
+                <a asp-action="Index" asp-route-sportId="@Model.SelectedSportId" asp-route-footballTeamSize="@size" data-court-filter
+                   class="btn @(Model.SelectedFootballTeamSize == size ? "btn-primary" : "btn-outline-primary")"
+                   aria-current="@(Model.SelectedFootballTeamSize == size ? "page" : null)">Sân @size</a>
+            }
+        </nav>
+    }
+
     @if (Model.Courts.Count == 0)
     {
         <div class="sc-panel" role="status">
-            Không có sân đang hoạt động phù hợp. <a asp-action="Index">Xem tất cả sân</a>.
+            Không có sân đang hoạt động phù hợp. <a asp-action="Index" data-court-filter>Xem tất cả sân</a>.
         </div>
     }
     else
@@ -36,3 +51,7 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/court-filters.js" asp-append-version="true"></script>
+}

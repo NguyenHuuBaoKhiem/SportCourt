@@ -24,7 +24,8 @@ Check(BookingService.CalculateTotalAmount(9_999_999_999m, 2) is null, "total exc
 Check(BookingService.CalculateTotalAmount(9_999_999_999m, 1) == 9_999_999_999m, "maximum one-hour total remains valid");
 Check(new BookingSummaryViewModel { TotalAmount = 100001m }.Deposit == 30001m, "30 percent deposit rounds up to whole VND");
 Check(new BookingSummaryViewModel { TotalAmount = 100000m }.Deposit == 30000m, "exact deposit remains unchanged");
-Check(new BookingSummaryViewModel { CreatedAt = first }.ExpiresAt == first.AddMinutes(15), "hold expires after 15 minutes");
+Check(new BookingSummaryViewModel { CreatedAt = first }.ExpiresAt == first.AddMinutes(15), "displayed hold expires after 15 minutes");
+Check(SportCourt.Web.Services.Payments.PaymentRules.BookingHoldDuration == TimeSpan.FromMinutes(20), "backend holds bookings for 20 minutes");
 // These inputs are rejected before any SQL connection is opened.
 var options = new DbContextOptionsBuilder<SportCourtDbContext>()
     .UseSqlServer("Server=127.0.0.1,1;Database=SportCourtManager;Integrated Security=true;TrustServerCertificate=true")
@@ -46,4 +47,17 @@ await CheckRejected(20, 19, future, "Khách", "0912345678", "reversed time range
 await CheckRejected(6, 7, future.AddDays(-10), "Khách", "0912345678", "past date is rejected");
 await CheckRejected(6, 7, future, "   ", "0912345678", "blank customer name is rejected");
 await CheckRejected(6, 7, future, "Khách", "123", "invalid phone is rejected");
+await CheckRejected(6, 7, future, "Khách", "", "booking without a phone is rejected");
+var lookupInput = new SportCourt.Web.ViewModels.BookingLookupViewModel { Phone = "0912345678" };
+Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(lookupInput,
+    new System.ComponentModel.DataAnnotations.ValidationContext(lookupInput), [], true),
+    "booking lookup requires only a phone number");
+var emptyLookup = new SportCourt.Web.ViewModels.BookingLookupViewModel();
+Check(!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(emptyLookup,
+    new System.ComponentModel.DataAnnotations.ValidationContext(emptyLookup), [], true),
+    "booking lookup rejects an empty phone number");
+var lookupController = new SportCourt.Web.Controllers.BookingLookupController(db);
+await lookupController.Index(new SportCourt.Web.ViewModels.BookingLookupViewModel { Phone = "123" },
+    CancellationToken.None);
+Check(!lookupController.ModelState.IsValid, "booking lookup rejects invalid phone before querying SQL");
 Console.WriteLine($"{checks} booking checks passed.");

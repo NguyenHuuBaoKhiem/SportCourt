@@ -28,7 +28,8 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
         });
         modelBuilder.Entity<Court>(e =>
         {
-            e.ToTable("Courts", "dbo");
+            e.ToTable("Courts", "dbo", table => table.HasCheckConstraint(
+                "CK_Courts_FootballTeamSize", "[FootballTeamSize] IS NULL OR [FootballTeamSize] IN (5, 7, 11)"));
             e.Property(x => x.Name).HasMaxLength(120);
             e.Property(x => x.Location).HasMaxLength(255);
             e.Property(x => x.ImageUrl).HasMaxLength(1000);
@@ -36,6 +37,7 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
             e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
             e.Property(x => x.CreatedAt).HasPrecision(0);
             e.HasOne<Sport>().WithMany().HasForeignKey(x => x.SportId);
+            e.HasIndex(x => new { x.SportId, x.FootballTeamSize, x.CourtNumber }).IsUnique().HasFilter(null);
         });
         modelBuilder.Entity<Customer>(e =>
         {

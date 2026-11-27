@@ -42,7 +42,11 @@ public class AdminBookingsController(SportCourtDbContext db) : Controller
                     (c.FullName.Contains(search) || c.Phone.Contains(search))));
         var ids = await query.OrderByDescending(b => b.CreatedAt).Select(b => b.Id).Take(100).ToListAsync(ct);
         var model = new AdminBookingsIndexViewModel { Date = date, CourtId = courtId, Status = status,
-            Courts = await db.Courts.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct) };
+            Courts = await (from court in db.Courts.AsNoTracking()
+                join sport in db.Sports on court.SportId equals sport.Id
+                orderby sport.Id, court.CourtNumber
+                select new Court { Id = court.Id, Name = sport.Name + " - Sân số " + court.CourtNumber })
+                .ToListAsync(ct) };
         foreach (var id in ids)
         {
             var summary = await service.GetSummaryAsync(id, ct);

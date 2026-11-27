@@ -17,7 +17,7 @@
     <div class="admin-toolbar">
         <div class="admin-search-field">
             <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" data-admin-search class="form-control" aria-label="Tìm sân" placeholder="Tìm tên hoặc vị trí sân…" />
+            <input type="search" data-admin-search class="form-control" aria-label="Tìm sân" placeholder="Tìm số sân hoặc môn thể thao…" />
         </div>
         <select data-admin-filter="sport" class="form-select w-auto" aria-label="Lọc môn thể thao">
             <option value="">Tất cả môn</option>
@@ -38,17 +38,22 @@
     <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng danh sách sân">
         <table class="table admin-table">
             <thead><tr>
-                <th scope="col">Tên sân</th><th scope="col">Môn</th><th scope="col">Vị trí</th>
+                <th scope="col">Số sân</th><th scope="col">Môn</th>
                 <th scope="col" class="text-end">Giá / giờ</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
             </tr></thead>
             <tbody>
                 @foreach (var court in Model)
                 {
-                    <tr data-admin-row="@($"{court.Name} {court.Location} {court.SportName}")"
+                    <tr data-admin-row="@($"{court.Name} {court.SportName}")"
                         data-sport="@court.SportName" data-status="@court.Status">
                         <td><a asp-action="Edit" asp-route-id="@court.Id" data-admin-panel>@court.Name</a></td>
-                        <td>@court.SportName</td>
-                        <td>@court.Location</td>
+                        <td>
+                            @court.SportName
+                            @if (court.SportCode == "football")
+                            {
+                                <div class="small text-muted">@(court.FootballTeamSize.HasValue ? $"Loại sân {court.FootballTeamSize} người" : "Chưa phân loại")</div>
+                            }
+                        </td>
                         <td class="admin-money text-end">@AdminUi.Money(court.HourlyRate)</td>
                         <td><span class="admin-status" data-status="@court.Status">@AdminUi.Status(court.Status)</span></td>
                         <td>
@@ -64,7 +69,7 @@
                     </tr>
                 }
                 <tr class="admin-empty-row" data-admin-empty hidden="@(Model.Count > 0)">
-                    <td colspan="6"><i class="ph-light ph-tennis-ball" aria-hidden="true"></i>
+                    <td colspan="5"><i class="ph-light ph-tennis-ball" aria-hidden="true"></i>
                         <strong>@(Model.Count == 0 ? "Chưa có sân nào" : "Không tìm thấy sân phù hợp")</strong>
                     </td>
                 </tr>

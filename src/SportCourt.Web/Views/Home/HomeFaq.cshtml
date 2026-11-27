@@ -1,7 +1,7 @@
 @{
     var questions = new[]
     {
-        (Question: "Tôi xem giá thuê và địa chỉ sân ở đâu?", Answer: "Danh sách sân hiển thị giá theo giờ và địa chỉ. Mở chi tiết sân để xem ảnh, giờ mở cửa và thông tin đặt sân."),
+        (Question: "Tôi xem thông tin và giá thuê sân ở đâu?", Answer: "Danh sách sân hiển thị môn thể thao, số sân, loại sân và giá theo giờ. Mở chi tiết sân để xem ảnh, giờ mở cửa và thông tin đặt sân."),
         (Question: "Tôi có thể đặt nhiều giờ liên tiếp không?", Answer: "Có. Chọn các ô giờ trống liền nhau trong lịch 06:00–22:00. Mỗi ô kéo dài một giờ."),
         (Question: "Nếu tôi chưa kịp đặt cọc thì sao?", Answer: "Hệ thống giữ chỗ trong 15 phút kể từ khi tạo đơn. Nếu hết hạn, khung giờ được trả lại lịch để khách khác đặt.")
     };
@@ -19,7 +19,7 @@
             }
             <details>
                 <summary>Tôi tra cứu đơn đã đặt như thế nào?</summary>
-                <p>Dùng mã đơn và số điện thoại đã đăng ký để <a asp-controller="BookingLookup" asp-action="Index">xem trạng thái và số tiền đã thanh toán</a>.</p>
+                <p>Dùng số điện thoại đã đặt sân để <a asp-controller="BookingLookup" asp-action="Index">xem trạng thái và số tiền đã thanh toán của các đơn</a>.</p>
             </details>
         </div>
     </div>

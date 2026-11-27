@@ -94,7 +94,8 @@
                     </div>
                     <div class="col-sm-6">
                         <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                        <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel" />
+                        <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel" required aria-required="true" aria-describedby="booking-phone-error" />
+                        <span asp-validation-for="Phone" id="booking-phone-error" class="text-danger"></span>
                     </div>
                     <div class="col-12">
                         <label asp-for="Notes" class="form-label">Ghi chú (không bắt buộc)</label>

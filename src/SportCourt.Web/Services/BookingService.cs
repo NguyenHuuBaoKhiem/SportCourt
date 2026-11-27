@@ -29,7 +29,7 @@ public class BookingService(SportCourtDbContext db)
 
     private async Task ExpirePendingInTransactionAsync(int? courtId, CancellationToken ct)
     {
-        var cutoff = DateTimeOffset.UtcNow.AddMinutes(-15);
+        var cutoff = DateTimeOffset.UtcNow.Subtract(Payments.PaymentRules.BookingHoldDuration);
         var query = db.Bookings.Where(b => b.Status == "pending" && b.CreatedAt <= cutoff);
         if (courtId.HasValue) query = query.Where(b => b.CourtId == courtId.Value);
         var expired = await query.Where(b => !db.Payments.Any(p => p.BookingId == b.Id && p.Method == "vnpay")).ToListAsync(ct);
@@ -46,7 +46,7 @@ public class BookingService(SportCourtDbContext db)
     {
         var court = await db.Courts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == courtId && c.Status == "active", ct);
         if (court is null) return null;
-        var model = new BookingCreateViewModel { CourtId = courtId, CourtName = court.Name,
+        var model = new BookingCreateViewModel { CourtId = courtId, CourtName = "Sân số " + court.CourtNumber,
             Date = date, HourlyRate = court.HourlyRate, QuotedHourlyRate = court.HourlyRate };
         if (date < DateOnly.FromDateTime(VietnamNow.DateTime)) return model;
         await ExpirePendingAsync(courtId, ct);
@@ -119,7 +119,7 @@ public class BookingService(SportCourtDbContext db)
             join customer in db.Customers on b.CustomerId equals customer.Id
             where b.Id == id
             select new BookingSummaryViewModel { Id = b.Id, BookingCode = b.BookingCode,
-                CourtName = c.Name, CustomerName = customer.FullName, Phone = customer.Phone,
+                CourtName = "Sân số " + c.CourtNumber, CustomerName = customer.FullName, Phone = customer.Phone,
                 StartsAt = b.StartsAt, EndsAt = b.EndsAt, CreatedAt = b.CreatedAt,
                 TotalAmount = b.TotalAmount, Status = b.Status }).FirstOrDefaultAsync(ct);
         if (row is null) return null;

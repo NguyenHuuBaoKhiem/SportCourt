@@ -6,7 +6,10 @@
         <a class="sc-back" asp-action="Index">← Danh sách sân</a>
         <p class="sc-page-tag">@Model.SportName</p>
         <h1>@Model.Name</h1>
-        <p>@Model.Location</p>
+        @if (Model.FootballTeamSize.HasValue)
+        {
+            <p>Loại sân @Model.FootballTeamSize người</p>
+        }
     </header>
 
     <div class="sc-detail-grid">

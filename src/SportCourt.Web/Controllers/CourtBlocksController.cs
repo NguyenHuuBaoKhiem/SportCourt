@@ -24,7 +24,7 @@ public class CourtBlocksController(SportCourtDbContext db) : Controller
             select new CourtBlockListItemViewModel
             {
                 Id = block.Id,
-                CourtName = court.Name,
+                CourtName = "Sân số " + court.CourtNumber,
                 StartsAt = block.StartsAt,
                 EndsAt = block.EndsAt,
                 Reason = block.Reason
@@ -133,8 +133,9 @@ public class CourtBlocksController(SportCourtDbContext db) : Controller
     private async Task PopulateCourtsAsync(CourtBlockFormViewModel model, CancellationToken cancellationToken)
     {
         model.Courts = await db.Courts.AsNoTracking()
-            .OrderBy(c => c.Name).ThenBy(c => c.Id)
-            .Select(c => new SelectListItem(c.Name + " (#" + c.Id + ")", c.Id.ToString()))
+            .Join(db.Sports, c => c.SportId, s => s.Id, (c, s) => new { Court = c, Sport = s })
+            .OrderBy(item => item.Sport.Id).ThenBy(item => item.Court.CourtNumber)
+            .Select(item => new SelectListItem(item.Sport.Name + " - Sân số " + item.Court.CourtNumber, item.Court.Id.ToString()))
             .ToListAsync(cancellationToken);
     }
 

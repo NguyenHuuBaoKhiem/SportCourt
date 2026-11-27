@@ -49,7 +49,7 @@ public sealed class CustomersController(SportCourtDbContext db) : Controller
             join court in db.Courts.AsNoTracking() on booking.CourtId equals court.Id
             where booking.CustomerId == id
             orderby booking.CreatedAt descending, booking.Id descending
-            select new CustomerBookingHistoryItem(booking.BookingCode, court.Name, booking.StartsAt,
+            select new CustomerBookingHistoryItem(booking.BookingCode, "Sân số " + court.CourtNumber, booking.StartsAt,
                 booking.EndsAt, booking.Status, booking.TotalAmount)).ToListAsync(cancellationToken);
 
         return View(new CustomerDetailsViewModel(customer.Id, customer.FullName, customer.Phone,

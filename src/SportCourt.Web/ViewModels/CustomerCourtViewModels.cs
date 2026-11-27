@@ -13,7 +13,7 @@ public class CustomerCourtCardViewModel
     public string Name { get; set; } = "";
     public string SportName { get; set; } = "";
     public string SportCode { get; set; } = "";
-    public string Location { get; set; } = "";
+    public int? FootballTeamSize { get; set; }
     public decimal HourlyRate { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImageAltText { get; set; }
@@ -29,6 +29,7 @@ public class CustomerCourtListViewModel
 {
     public IReadOnlyList<SportChoiceViewModel> Sports { get; set; } = [];
     public int? SelectedSportId { get; set; }
+    public int? SelectedFootballTeamSize { get; set; }
     public IReadOnlyList<CustomerCourtCardViewModel> Courts { get; set; } = [];
 }
 
@@ -50,7 +51,7 @@ public class CustomerCourtDetailsViewModel
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string SportName { get; set; } = "";
-    public string Location { get; set; } = "";
+    public int? FootballTeamSize { get; set; }
     public string? Description { get; set; }
     public decimal HourlyRate { get; set; }
     public IReadOnlyList<CustomerCourtImageViewModel> Images { get; set; } = [];

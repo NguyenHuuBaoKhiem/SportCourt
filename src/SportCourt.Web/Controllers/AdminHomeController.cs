@@ -52,7 +52,7 @@ public sealed class AdminHomeController(SportCourtDbContext db) : Controller
             {
                 Id = booking.Id,
                 BookingCode = booking.BookingCode,
-                CourtName = court.Name,
+                CourtName = "Sân số " + court.CourtNumber,
                 CustomerName = customer.FullName,
                 StartsAt = booking.StartsAt,
                 TotalAmount = booking.TotalAmount,

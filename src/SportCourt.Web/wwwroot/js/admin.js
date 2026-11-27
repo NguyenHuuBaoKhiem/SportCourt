@@ -99,6 +99,23 @@
 
     for (const table of document.querySelectorAll("[data-admin-table]")) activateTable(table);
 
+    function activateCourtForm(container) {
+        const sport = container.querySelector("[data-court-sport]");
+        if (!sport) return;
+        const field = sport.form.querySelector("[data-football-type]");
+        const type = field.querySelector("select");
+        function updateFootballType() {
+            const football = sport.value === sport.dataset.footballSportId;
+            field.hidden = !football;
+            type.disabled = !football;
+            type.required = football;
+        }
+        sport.addEventListener("change", updateFootballType);
+        updateFootballType();
+    }
+
+    activateCourtForm(document);
+
     function showPanelMessage(text, kind) {
         const message = document.createElement("p");
         message.className = `alert alert-${kind}`;
@@ -107,7 +124,7 @@
         panelBody.prepend(message);
     }
 
-    async function displayPanelResponse(response) {
+    async function displayPanelResponse(response, preserveScroll = false) {
         if (response.redirected) {
             location.assign(response.url);
             return;
@@ -120,11 +137,48 @@
             location.assign(response.url);
             return;
         }
+        const scrollTop = panelBody.scrollTop;
         panelTitle.textContent = heading.textContent.trim();
         panelBody.replaceChildren(content);
-        panelBody.scrollTop = 0;
+        activateCourtForm(panelBody);
+        panelBody.scrollTop = preserveScroll ? scrollTop : 0;
         window.jQuery?.validator?.unobtrusive?.parse(panelBody);
+        if (preserveScroll) {
+            panelBody.querySelector(".input-validation-error")?.focus({ preventScroll: true });
+        }
     }
+
+    document.addEventListener("submit", async (event) => {
+        const form = event.target;
+        if (!panel.contains(form) || form.method.toLowerCase() !== "post") return;
+        event.preventDefault();
+        if (loading || !form.reportValidity()) return;
+        if (window.jQuery?.validator && !window.jQuery(form).valid()) return;
+
+        const request = new AbortController();
+        const data = new FormData(form);
+        if (event.submitter?.name) data.append(event.submitter.name, event.submitter.value);
+        const buttons = Array.from(form.querySelectorAll('[type="submit"]'));
+        buttons.forEach(button => { button.disabled = true; });
+        loading = request;
+        form.setAttribute("aria-busy", "true");
+        panelBody.querySelectorAll("[data-panel-submit-error]").forEach(message => message.remove());
+        try {
+            const response = await fetch(form.action, {
+                method: "POST", body: data, signal: request.signal, cache: "no-store"
+            });
+            if (!request.signal.aborted) await displayPanelResponse(response, true);
+        } catch {
+            if (!request.signal.aborted) {
+                showPanelMessage("Chưa thể lưu dữ liệu. Vui lòng kiểm tra kết nối và thử lại.", "danger");
+                panelBody.firstElementChild.setAttribute("data-panel-submit-error", "");
+            }
+        } finally {
+            buttons.forEach(button => { button.disabled = false; });
+            form.removeAttribute("aria-busy");
+            if (loading === request) loading = null;
+        }
+    });
 
     async function openPanel(url) {
         loading?.abort();

@@ -20,9 +20,10 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
             select new AdminCourtListItemViewModel
             {
                 Id = court.Id,
-                Name = court.Name,
+                Name = "Sân số " + court.CourtNumber,
                 SportName = sport.Name,
-                Location = court.Location,
+                SportCode = sport.Code,
+                FootballTeamSize = court.FootballTeamSize,
                 HourlyRate = court.HourlyRate,
                 Status = court.Status
             }).ToListAsync(cancellationToken);
@@ -42,42 +43,53 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AdminCourtFormViewModel model, CancellationToken cancellationToken)
     {
-        await ValidateCourtAsync(model, cancellationToken);
-        if (!ModelState.IsValid)
+        try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            await ValidateCourtAsync(model, cancellationToken);
+            await ValidateNumberAsync(model, null, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                await PopulateSportsAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            var court = new Court
+            {
+                SportId = model.SportId,
+                FootballTeamSize = model.FootballTeamSize,
+                CourtNumber = model.CourtNumber!.Value,
+                Name = $"Sân số {model.CourtNumber}",
+                Description = NormalizeOptional(model.Description),
+                HourlyRate = model.HourlyRate!.Value,
+                Status = "active",
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            db.Courts.Add(court);
+            await db.SaveChangesAsync(cancellationToken);
+
+            for (byte day = 0; day < 7; day++)
+            {
+                db.CourtOpeningHours.Add(new CourtOpeningHour
+                {
+                    CourtId = court.Id,
+                    DayOfWeek = day,
+                    OpensAt = new TimeOnly(6, 0),
+                    ClosesAt = new TimeOnly(22, 0)
+                });
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            TempData["Success"] = "Đã thêm sân.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex) when (IsNumberConflict(ex))
+        {
+            ModelState.AddModelError(nameof(model.CourtNumber), "Số sân vừa được người khác sử dụng. Vui lòng kiểm tra lại và thử lại.");
             await PopulateSportsAsync(model, cancellationToken);
             return View(model);
         }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var court = new Court
-        {
-            SportId = model.SportId,
-            Name = model.Name.Trim(),
-            Location = model.Location.Trim(),
-            Description = NormalizeOptional(model.Description),
-            HourlyRate = model.HourlyRate!.Value,
-            Status = "active",
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        db.Courts.Add(court);
-        await db.SaveChangesAsync(cancellationToken);
-
-        for (byte day = 0; day < 7; day++)
-        {
-            db.CourtOpeningHours.Add(new CourtOpeningHour
-            {
-                CourtId = court.Id,
-                DayOfWeek = day,
-                OpensAt = new TimeOnly(6, 0),
-                ClosesAt = new TimeOnly(22, 0)
-            });
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        TempData["Success"] = "Đã thêm sân.";
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -90,8 +102,8 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
         {
             Id = court.Id,
             SportId = court.SportId,
-            Name = court.Name,
-            Location = court.Location,
+            FootballTeamSize = court.FootballTeamSize,
+            CourtNumber = court.CourtNumber,
             Description = court.Description,
             HourlyRate = court.HourlyRate
         };
@@ -104,26 +116,40 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, AdminCourtFormViewModel model, CancellationToken cancellationToken)
     {
-        var court = await db.Courts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (court is null) return NotFound();
-
-        await ValidateCourtAsync(model, cancellationToken);
-        if (!ModelState.IsValid)
+        try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            var court = await db.Courts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+            if (court is null) return NotFound();
+
+            await ValidateCourtAsync(model, cancellationToken);
+            await ValidateNumberAsync(model, court, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                model.Id = id;
+                await PopulateSportsAsync(model, cancellationToken);
+                await PopulateCourtDetailsAsync(model, id, cancellationToken);
+                return View(model);
+            }
+
+            court.SportId = model.SportId;
+            court.FootballTeamSize = model.FootballTeamSize;
+            court.CourtNumber = model.CourtNumber!.Value;
+            court.Description = NormalizeOptional(model.Description);
+            court.HourlyRate = model.HourlyRate!.Value;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            TempData["Success"] = "Đã cập nhật sân.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex) when (IsNumberConflict(ex))
+        {
+            ModelState.AddModelError(nameof(model.CourtNumber), "Số sân vừa được người khác sử dụng. Vui lòng kiểm tra lại và thử lại.");
             model.Id = id;
-            await PopulateSportsAsync(model, cancellationToken);
             await PopulateCourtDetailsAsync(model, id, cancellationToken);
+            await PopulateSportsAsync(model, cancellationToken);
             return View(model);
         }
-
-        court.SportId = model.SportId;
-        court.Name = model.Name.Trim();
-        court.Location = model.Location.Trim();
-        court.Description = NormalizeOptional(model.Description);
-        court.HourlyRate = model.HourlyRate!.Value;
-        await db.SaveChangesAsync(cancellationToken);
-        TempData["Success"] = "Đã cập nhật sân.";
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -219,23 +245,68 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
 
     private async Task ValidateCourtAsync(AdminCourtFormViewModel model, CancellationToken cancellationToken)
     {
-        if (model.SportId > 0 && !await db.Sports.AnyAsync(s => s.Id == model.SportId, cancellationToken))
+        var sportCode = await db.Sports.Where(s => s.Id == model.SportId)
+            .Select(s => s.Code).SingleOrDefaultAsync(cancellationToken);
+        if (sportCode == "football")
+        {
+            if (model.FootballTeamSize is not (5 or 7 or 11))
+                ModelState.AddModelError(nameof(model.FootballTeamSize), "Vui lòng chọn sân 5, sân 7 hoặc sân 11.");
+        }
+        else
+        {
+            model.FootballTeamSize = null;
+            ModelState.Remove(nameof(model.FootballTeamSize));
+        }
+
+        if (model.SportId > 0 && sportCode is null)
             ModelState.AddModelError(nameof(model.SportId), "Môn thể thao không tồn tại.");
 
         if (model.HourlyRate is decimal rate && (rate <= 0 || rate != decimal.Truncate(rate) || rate > 9_999_999_999m))
             ModelState.AddModelError(nameof(model.HourlyRate), "Giá phải là số nguyên VND lớn hơn 0 và không vượt quá 9.999.999.999.");
 
-        if (string.IsNullOrWhiteSpace(model.Name))
-            ModelState.AddModelError(nameof(model.Name), "Vui lòng nhập tên sân.");
-        if (string.IsNullOrWhiteSpace(model.Location))
-            ModelState.AddModelError(nameof(model.Location), "Vui lòng nhập vị trí sân.");
+    }
+
+    private static bool IsNumberConflict(Exception exception) =>
+        exception is Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 } ||
+        exception is DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 } };
+
+    private async Task ValidateNumberAsync(AdminCourtFormViewModel model, Court? current, CancellationToken ct)
+    {
+        if (model.CourtNumber is null or < 1 || model.SportId < 1) return;
+        if (current is not null && current.SportId == model.SportId && current.FootballTeamSize == model.FootballTeamSize && current.CourtNumber == model.CourtNumber)
+            return;
+
+        var group = db.Courts.Where(c => c.SportId == model.SportId && c.FootballTeamSize == model.FootballTeamSize);
+        var currentId = current?.Id;
+        if (await group.AnyAsync(c => c.CourtNumber == model.CourtNumber && c.Id != currentId, ct))
+        {
+            ModelState.AddModelError(nameof(model.CourtNumber), $"Sân số {model.CourtNumber} đã tồn tại trong nhóm sân này. Vui lòng chọn số sân khác.");
+            return;
+        }
+
+        if (current is not null && ((current.SportId == model.SportId && current.FootballTeamSize == model.FootballTeamSize) ||
+            await db.Courts.AnyAsync(c => c.SportId == current.SportId && c.FootballTeamSize == current.FootballTeamSize && c.CourtNumber > current.CourtNumber, ct)))
+        {
+            ModelState.AddModelError(nameof(model.CourtNumber), "Không thể đổi số hoặc chuyển môn nếu làm thiếu số sân trong dãy hiện tại.");
+            return;
+        }
+
+        var maxNumber = await group
+            .MaxAsync(c => (int?)c.CourtNumber, ct) ?? 0;
+        if (maxNumber == int.MaxValue)
+            ModelState.AddModelError(nameof(model.CourtNumber), "Nhóm sân này đã đạt giới hạn số sân có thể quản lý.");
+        else if (model.CourtNumber != maxNumber + 1)
+            ModelState.AddModelError(nameof(model.CourtNumber), maxNumber == 0
+                ? "Nhóm sân này chưa có sân nào. Vui lòng tạo Sân số 1 trước khi thêm các sân tiếp theo."
+                : $"Chưa thể tạo Sân số {model.CourtNumber} vì các số sân nhỏ hơn chưa được tạo đầy đủ. Vui lòng tạo Sân số {maxNumber + 1} trước.");
     }
 
     private async Task PopulateSportsAsync(AdminCourtFormViewModel model, CancellationToken cancellationToken)
     {
-        model.Sports = await db.Sports.AsNoTracking().OrderBy(s => s.Id)
-            .Select(s => new SelectListItem(s.Name, s.Id.ToString()))
+        var sports = await db.Sports.AsNoTracking().OrderBy(s => s.Id)
             .ToListAsync(cancellationToken);
+        model.Sports = sports.Select(s => new SelectListItem(s.Name, s.Id.ToString())).ToList();
+        model.FootballSportId = sports.Where(s => s.Code == "football").Select(s => (int?)s.Id).SingleOrDefault();
     }
 
     private async Task PopulateCourtDetailsAsync(AdminCourtFormViewModel model, int courtId, CancellationToken cancellationToken)
