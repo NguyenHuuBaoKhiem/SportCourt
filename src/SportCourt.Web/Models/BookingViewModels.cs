@@ -42,7 +42,7 @@ public class BookingSummaryViewModel
     public string Status { get; set; } = "";
     public bool HasPendingAttempt { get; set; }
     public decimal Deposit => Math.Ceiling(TotalAmount * 0.30m);
-    public DateTimeOffset ExpiresAt => CreatedAt.AddMinutes(15);
+    public DateTimeOffset ExpiresAt => CreatedAt.Add(Services.Payments.PaymentRules.CustomerPaymentDuration);
 }
 
 public class AdminBookingsIndexViewModel

@@ -37,8 +37,10 @@ public class BookingsController(SportCourtDbContext db) : Controller
             }
             ModelState.AddModelError("", error ?? "Không thể tạo đơn.");
         }
-        catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or Microsoft.Data.SqlClient.SqlException)
+        catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or Microsoft.Data.SqlClient.SqlException ||
+            ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 })
         {
+            db.ChangeTracker.Clear();
             ModelState.AddModelError("", "Lịch hoặc thông tin khách vừa thay đổi. Vui lòng thử lại.");
         }
         await PopulateAsync(input, ct);

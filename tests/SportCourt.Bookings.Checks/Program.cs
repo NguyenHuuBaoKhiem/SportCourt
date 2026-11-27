@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SportCourt.Web.Data;
 using SportCourt.Web.Models;
 using SportCourt.Web.Services;
+using SportCourt.Web.Services.Payments;
 
 var checks = 0;
 void Check(bool condition, string name)
@@ -10,6 +11,10 @@ void Check(bool condition, string name)
     checks++;
     Console.WriteLine($"PASS: {name}");
 }
+
+Check(PaymentRules.CustomerPaymentDuration == TimeSpan.FromMinutes(15), "customer payment window remains 15 minutes");
+Check(BookingService.IsValidCustomerName("Nguyễn Văn An") && !BookingService.IsValidCustomerName("A1"), "Vietnamese name validation rejects digits");
+Check(BookingService.IsValidVietnamPhone("0912345678") && !BookingService.IsValidVietnamPhone("0000000000"), "phone validation checks Vietnamese prefixes");
 
 var date = new DateOnly(2026, 11, 8);
 var first = BookingService.AtVietnamTime(date, 6);
@@ -48,6 +53,8 @@ await CheckRejected(6, 7, future.AddDays(-10), "Khách", "0912345678", "past dat
 await CheckRejected(6, 7, future, "   ", "0912345678", "blank customer name is rejected");
 await CheckRejected(6, 7, future, "Khách", "123", "invalid phone is rejected");
 await CheckRejected(6, 7, future, "Khách", "", "booking without a phone is rejected");
+await CheckRejected(6, 7, future, "A1", "0912345678", "numeric customer name is rejected before SQL");
+await CheckRejected(6, 7, future, "Khách", "0000000000", "invalid phone prefix is rejected before SQL");
 var lookupInput = new SportCourt.Web.ViewModels.BookingLookupViewModel { Phone = "0912345678" };
 Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(lookupInput,
     new System.ComponentModel.DataAnnotations.ValidationContext(lookupInput), [], true),
@@ -61,3 +68,4 @@ await lookupController.Index(new SportCourt.Web.ViewModels.BookingLookupViewMode
     CancellationToken.None);
 Check(!lookupController.ModelState.IsValid, "booking lookup rejects invalid phone before querying SQL");
 Console.WriteLine($"{checks} booking checks passed.");
+if (args.Contains("--sql")) await SqlChecks.RunAsync();

@@ -135,6 +135,7 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
             court.SportId = model.SportId;
             court.FootballTeamSize = model.FootballTeamSize;
             court.CourtNumber = model.CourtNumber!.Value;
+            court.Name = $"Sân số {court.CourtNumber}";
             court.Description = NormalizeOptional(model.Description);
             court.HourlyRate = model.HourlyRate!.Value;
             await db.SaveChangesAsync(cancellationToken);
@@ -267,8 +268,7 @@ public class AdminCourtsController(SportCourtDbContext db) : Controller
     }
 
     private static bool IsNumberConflict(Exception exception) =>
-        exception is Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 } ||
-        exception is DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 } };
+        exception.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 or 2601 or 2627 };
 
     private async Task ValidateNumberAsync(AdminCourtFormViewModel model, Court? current, CancellationToken ct)
     {

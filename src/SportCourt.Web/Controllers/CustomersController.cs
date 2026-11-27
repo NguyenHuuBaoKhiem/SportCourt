@@ -47,9 +47,10 @@ public sealed class CustomersController(SportCourtDbContext db) : Controller
 
         var history = await (from booking in db.Bookings.AsNoTracking()
             join court in db.Courts.AsNoTracking() on booking.CourtId equals court.Id
+            join sport in db.Sports on court.SportId equals sport.Id
             where booking.CustomerId == id
             orderby booking.CreatedAt descending, booking.Id descending
-            select new CustomerBookingHistoryItem(booking.BookingCode, "Sân số " + court.CourtNumber, booking.StartsAt,
+            select new CustomerBookingHistoryItem(booking.BookingCode, sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : "") + " - Sân số " + court.CourtNumber, booking.StartsAt,
                 booking.EndsAt, booking.Status, booking.TotalAmount)).ToListAsync(cancellationToken);
 
         return View(new CustomerDetailsViewModel(customer.Id, customer.FullName, customer.Phone,

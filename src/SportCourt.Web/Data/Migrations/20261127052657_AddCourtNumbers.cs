@@ -10,10 +10,8 @@ namespace SportCourt.Web.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Courts_SportId",
-                schema: "dbo",
-                table: "Courts");
+            // Databases baselined from schema.sql do not have this EF-created index.
+            migrationBuilder.Sql("DROP INDEX IF EXISTS [IX_Courts_SportId] ON [dbo].[Courts];");
 
             migrationBuilder.AddColumn<int>(
                 name: "CourtNumber",

@@ -22,7 +22,7 @@
             <div><dt>Trạng thái</dt><dd>@AdminUi.Status(Model.Status)</dd></div>
         </dl>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            @if (Model.Status == "pending")
+            @if (Model.Status == "pending" && DateTimeOffset.UtcNow < Model.ExpiresAt && Model.PaidAmount == 0 && !Model.HasPendingAttempt)
             {
                 <form asp-controller="Deposit" asp-action="Start" method="post">
                     <input type="hidden" name="BookingCode" value="@Model.BookingCode" />

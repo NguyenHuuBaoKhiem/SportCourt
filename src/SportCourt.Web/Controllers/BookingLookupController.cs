@@ -27,7 +27,7 @@ public sealed class BookingLookupController(SportCourtDbContext db) : Controller
         }
 
         var phone = BookingService.NormalizePhone(model.Phone);
-        if (phone.Length is < 9 or > 15 || !phone.StartsWith('0'))
+        if (!BookingService.IsValidVietnamPhone(phone))
         {
             ModelState.AddModelError(nameof(model.Phone), "Vui lòng nhập số điện thoại hợp lệ đã dùng khi đặt sân.");
             return View(model);
@@ -45,7 +45,7 @@ public sealed class BookingLookupController(SportCourtDbContext db) : Controller
                 booking.StartsAt,
                 booking.EndsAt,
                 CourtName = "Sân số " + court.CourtNumber,
-                SportName = sport.Name,
+                SportName = sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : ""),
                 HasPayments = db.Payments.Any(payment => payment.BookingId == booking.Id)
             }).ToListAsync(cancellationToken);
 

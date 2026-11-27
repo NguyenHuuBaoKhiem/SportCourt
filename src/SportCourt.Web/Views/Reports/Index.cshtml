@@ -8,16 +8,19 @@
 </div>
 
 <section class="admin-table-card mb-3" aria-label="Bộ lọc báo cáo">
-    <form asp-controller="Reports" asp-action="Index" method="get" class="admin-toolbar">
+    <form asp-controller="Reports" asp-action="Index" method="get" class="admin-toolbar" id="report-filter-form">
         <div class="admin-filter">
             <label for="from" class="form-label">Từ ngày</label>
-            <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" required />
+            <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" min="0001-01-02" max="9999-12-30" aria-describedby="report-date-help" required />
         </div>
         <div class="admin-filter">
             <label for="to" class="form-label">Đến ngày</label>
-            <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" required />
+            <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" min="@Model.From.ToString("yyyy-MM-dd")" aria-describedby="report-date-help report-date-error" required />
         </div>
         <button type="submit" class="btn btn-primary"><i class="ph-light ph-funnel-simple" aria-hidden="true"></i>Xem báo cáo</button>
+        <p id="report-date-help" class="small text-muted mb-0 w-100">Ngày kết thúc phải từ ngày bắt đầu trở đi; khoảng báo cáo tối đa 366 ngày.</p>
+        <p id="report-date-error" class="small text-danger mb-0 w-100" role="alert" hidden></p>
+        <p id="report-date-changed" class="small text-muted mb-0 w-100" role="status" hidden>Bạn đã đổi khoảng ngày. Bấm “Xem báo cáo” để cập nhật số liệu.</p>
     </form>
 </section>
 
@@ -88,4 +91,54 @@ else if (Model.Totals is { } totals)
         </section>
     </div>
     <p class="small text-muted">Tiền đã thu gồm khoản VNPay đến muộn của đơn đã hủy để phục vụ đối soát. Đơn đã hủy không tính vào số tiền còn phải thu.</p>
+}
+
+@section Scripts {
+<script>
+    const reportForm = document.getElementById('report-filter-form');
+    const fromDate = document.getElementById('from');
+    const toDate = document.getElementById('to');
+    const dateError = document.getElementById('report-date-error');
+    const changedHint = document.getElementById('report-date-changed');
+    const initialFrom = fromDate.value;
+    const initialTo = toDate.value;
+
+    function maxReportDate(value) {
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(0);
+        date.setUTCFullYear(year, month - 1, day + 366);
+        return date.getUTCFullYear() > 9999 ? '9999-12-30' : date.toISOString().slice(0, 10);
+    }
+
+    function syncReportDates(adjustEnd = false) {
+        toDate.min = fromDate.value || '';
+        toDate.max = fromDate.value ? maxReportDate(fromDate.value) : '';
+        if (adjustEnd && toDate.value && fromDate.value && toDate.value < fromDate.value)
+            toDate.value = fromDate.value;
+        if (adjustEnd && toDate.value && toDate.max && toDate.value > toDate.max)
+            toDate.value = toDate.max;
+
+        let message = '';
+        if (fromDate.value && toDate.value && toDate.value < fromDate.value)
+            message = 'Ngày kết thúc không được trước ngày bắt đầu.';
+        else if (fromDate.value && toDate.value && toDate.max && toDate.value > toDate.max)
+            message = 'Khoảng báo cáo tối đa 366 ngày.';
+        toDate.setCustomValidity(message);
+        dateError.textContent = message;
+        dateError.hidden = !message;
+        toDate.setAttribute('aria-invalid', String(Boolean(message)));
+        changedHint.hidden = Boolean(message) || (fromDate.value === initialFrom && toDate.value === initialTo);
+    }
+
+    fromDate.addEventListener('input', () => syncReportDates(true));
+    toDate.addEventListener('input', () => syncReportDates());
+    reportForm.addEventListener('submit', event => {
+        syncReportDates();
+        if (!reportForm.checkValidity()) {
+            event.preventDefault();
+            reportForm.reportValidity();
+        }
+    });
+    syncReportDates();
+</script>
 }

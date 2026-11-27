@@ -45,7 +45,7 @@ public class AdminBookingsController(SportCourtDbContext db) : Controller
             Courts = await (from court in db.Courts.AsNoTracking()
                 join sport in db.Sports on court.SportId equals sport.Id
                 orderby sport.Id, court.CourtNumber
-                select new Court { Id = court.Id, Name = sport.Name + " - Sân số " + court.CourtNumber })
+                select new Court { Id = court.Id, Name = sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : "") + " - Sân số " + court.CourtNumber })
                 .ToListAsync(ct) };
         foreach (var id in ids)
         {

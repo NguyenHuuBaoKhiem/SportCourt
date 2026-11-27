@@ -28,7 +28,7 @@
         var start = result.StartsAt.ToOffset(vietnam);
         var end = result.EndsAt.ToOffset(vietnam);
         var endLabel = start.Date == end.Date ? end.ToString("HH:mm") : end.ToString("dd/MM/yyyy HH:mm");
-        var statusLabel = result.Status == "expired" ? "Đã hết hạn giữ chỗ" : AdminUi.Status(result.Status);
+        var statusLabel = result.Status == "expired" ? "Đã hết thời gian thanh toán, đang chờ kết quả giao dịch" : AdminUi.Status(result.Status);
 
         <section class="sc-panel mt-4" aria-labelledby="booking-lookup-result-@result.Payment.BookingId">
             <h2 id="booking-lookup-result-@result.Payment.BookingId">Đơn @result.Payment.BookingCode</h2>

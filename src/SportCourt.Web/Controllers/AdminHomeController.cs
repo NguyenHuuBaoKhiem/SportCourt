@@ -46,13 +46,14 @@ public sealed class AdminHomeController(SportCourtDbContext db) : Controller
             .SumAsync(payment => (decimal?)payment.Amount, cancellationToken) ?? 0;
         var recent = await (from booking in bookings
             join court in db.Courts.AsNoTracking() on booking.CourtId equals court.Id
+            join sport in db.Sports on court.SportId equals sport.Id
             join customer in db.Customers.AsNoTracking() on booking.CustomerId equals customer.Id
             orderby booking.CreatedAt descending, booking.Id descending
             select new BookingSummaryViewModel
             {
                 Id = booking.Id,
                 BookingCode = booking.BookingCode,
-                CourtName = "Sân số " + court.CourtNumber,
+                CourtName = sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : "") + " - Sân số " + court.CourtNumber,
                 CustomerName = customer.FullName,
                 StartsAt = booking.StartsAt,
                 TotalAmount = booking.TotalAmount,

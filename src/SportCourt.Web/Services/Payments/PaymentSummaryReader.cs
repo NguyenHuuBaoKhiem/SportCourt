@@ -49,7 +49,7 @@ public static class PaymentSummaryReader
 
         return bookings.Select(booking =>
         {
-            var holdExpiresAt = booking.CreatedAt.Add(PaymentRules.BookingHoldDuration);
+            var holdExpiresAt = booking.CreatedAt.Add(PaymentRules.CustomerPaymentDuration);
             return new PaymentSummary(
                 booking.Id,
                 booking.BookingCode,
