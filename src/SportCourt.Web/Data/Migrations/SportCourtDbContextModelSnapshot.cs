@@ -87,12 +87,18 @@ namespace SportCourt.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CourtNumber")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasPrecision(0)
                         .HasColumnType("datetimeoffset(0)");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("FootballTeamSize")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("HourlyRate")
                         .HasPrecision(12, 2)
@@ -123,9 +129,13 @@ namespace SportCourt.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SportId");
+                    b.HasIndex("SportId", "FootballTeamSize", "CourtNumber")
+                        .IsUnique();
 
-                    b.ToTable("Courts", "dbo");
+                    b.ToTable("Courts", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Courts_FootballTeamSize", "[FootballTeamSize] IS NULL OR [FootballTeamSize] IN (5, 7, 11)");
+                        });
                 });
 
             modelBuilder.Entity("SportCourt.Web.Models.CourtBlock", b =>

@@ -26,47 +26,50 @@ public sealed class BookingLookupController(SportCourtDbContext db) : Controller
             return View(model);
         }
 
-        var code = model.BookingCode.Trim();
         var phone = BookingService.NormalizePhone(model.Phone);
-        if (code.Length > 20 || phone.Length is 0 or > 20)
+        if (!BookingService.IsValidVietnamPhone(phone))
         {
-            model.NotFound = true;
+            ModelState.AddModelError(nameof(model.Phone), "Vui lòng nhập số điện thoại hợp lệ đã dùng khi đặt sân.");
             return View(model);
         }
 
-        var match = await (from booking in db.Bookings.AsNoTracking()
+        var matches = await (from booking in db.Bookings.AsNoTracking()
             join customer in db.Customers on booking.CustomerId equals customer.Id
             join court in db.Courts on booking.CourtId equals court.Id
             join sport in db.Sports on court.SportId equals sport.Id
-            where booking.BookingCode == code && customer.Phone == phone
+            where customer.Phone == phone
+            orderby booking.CreatedAt descending, booking.Id descending
             select new
             {
                 booking.Id,
                 booking.StartsAt,
                 booking.EndsAt,
-                CourtName = court.Name,
-                SportName = sport.Name,
+                CourtName = "Sân số " + court.CourtNumber,
+                SportName = sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : ""),
                 HasPayments = db.Payments.Any(payment => payment.BookingId == booking.Id)
-            }).SingleOrDefaultAsync(cancellationToken);
+            }).ToListAsync(cancellationToken);
 
-        if (match is not null)
+        var now = DateTimeOffset.UtcNow;
+        var summaries = (await PaymentSummaryReader.GetManyAsync(db,
+            matches.Select(match => match.Id).ToArray(), now, cancellationToken))
+            .ToDictionary(summary => summary.BookingId);
+        var results = new List<BookingLookupResult>();
+        foreach (var match in matches)
         {
-            var now = DateTimeOffset.UtcNow;
-            var summary = await PaymentSummaryReader.GetAsync(db, match.Id, now, cancellationToken);
-            if (summary is not null)
+            if (summaries.TryGetValue(match.Id, out var summary))
             {
                 var status = summary.BookingStatus == "pending" && now >= summary.HoldExpiresAt
                     ? "expired"
                     : summary.BookingStatus;
 
-                model.Result = new BookingLookupResult(match.CourtName, match.SportName,
+                results.Add(new BookingLookupResult(match.CourtName, match.SportName,
                     match.StartsAt, match.EndsAt, status, summary,
-                    summary.CanStartDeposit && !match.HasPayments ? phone : null);
-                return View(model);
+                    summary.CanStartDeposit && !match.HasPayments ? phone : null));
             }
         }
 
-        model.NotFound = true;
+        model.Results = results;
+        model.NotFound = results.Count == 0;
         return View(model);
     }
 }

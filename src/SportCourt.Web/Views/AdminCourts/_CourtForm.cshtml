@@ -3,20 +3,28 @@
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 <div class="mb-3">
     <label asp-for="SportId" class="form-label"></label>
-    <select asp-for="SportId" asp-items="Model.Sports" class="form-select">
+    <select asp-for="SportId" asp-items="Model.Sports" class="form-select" data-court-sport data-football-sport-id="@Model.FootballSportId">
         <option value="0">Chọn môn thể thao</option>
     </select>
     <span asp-validation-for="SportId" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" maxlength="120" />
-    <span asp-validation-for="Name" class="text-danger"></span>
+<div class="mb-3" data-football-type hidden="@(Model.FootballSportId != Model.SportId)">
+    <label asp-for="FootballTeamSize" class="form-label">Loại sân bóng đá (bắt buộc)</label>
+    <select asp-for="FootballTeamSize" class="form-select"
+            data-val="true" data-val-required="Vui lòng chọn sân 5, sân 7 hoặc sân 11."
+            disabled="@(Model.FootballSportId != Model.SportId)" required="@(Model.FootballSportId == Model.SportId)">
+        <option value="">Chọn loại sân</option>
+        <option value="5">Sân 5</option>
+        <option value="7">Sân 7</option>
+        <option value="11">Sân 11</option>
+    </select>
+    <span asp-validation-for="FootballTeamSize" class="text-danger"></span>
 </div>
 <div class="mb-3">
-    <label asp-for="Location" class="form-label"></label>
-    <input asp-for="Location" class="form-control" maxlength="255" />
-    <span asp-validation-for="Location" class="text-danger"></span>
+    <label asp-for="CourtNumber" class="form-label"></label>
+    <input asp-for="CourtNumber" class="form-control" type="number" min="1" step="1" required />
+    <span asp-validation-for="CourtNumber" class="text-danger"></span>
+    <p class="form-text">Đánh số liên tiếp từ 1 cho từng môn. Bóng đá đánh số riêng theo loại sân 5, 7, 11 người.</p>
 </div>
 <div class="mb-3">
     <label asp-for="Description" class="form-label"></label>

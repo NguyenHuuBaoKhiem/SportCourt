@@ -90,11 +90,12 @@
                     </div>
                     <div class="col-sm-6">
                         <label asp-for="FullName" class="form-label">Họ tên</label>
-                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <input asp-for="FullName" class="form-control" autocomplete="name" minlength="2" maxlength="120" required />
                     </div>
                     <div class="col-sm-6">
                         <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                        <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel" />
+                        <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel" required aria-required="true" aria-describedby="booking-phone-error" />
+                        <span asp-validation-for="Phone" id="booking-phone-error" class="text-danger"></span>
                     </div>
                     <div class="col-12">
                         <label asp-for="Notes" class="form-label">Ghi chú (không bắt buộc)</label>
@@ -121,12 +122,21 @@
             return last > first && selected.length === last - first && selected.every(slot => slot.Available);
         }
 
-        function updateEstimate() {
+        function updateEstimate(adjustEnd = false) {
             const first = Number(start.value);
+            for (const option of start.options)
+                option.disabled = !isAvailable(Number(option.value), Number(option.value) + 1);
+            for (const option of end.options)
+                option.disabled = !isAvailable(first, Number(option.value));
+            if (adjustEnd && !isAvailable(first, Number(end.value))) {
+                const nextEnd = [...end.options].find(option => !option.disabled);
+                end.value = nextEnd?.value ?? '';
+            }
             const last = Number(end.value);
             const hours = last - first;
             const available = isAvailable(first, last);
             const amount = hours * Number(estimate.dataset.rate);
+            start.form.querySelector('[type="submit"]').disabled = !available;
             estimate.textContent = available
                 ? hours + ' giờ · ' + amount.toLocaleString('vi-VN') + ' đ dự kiến'
                 : 'Chọn các ô giờ trống liền nhau.';
@@ -153,8 +163,8 @@
             });
         }
 
-        start.addEventListener('change', updateEstimate);
-        end.addEventListener('change', updateEstimate);
-        updateEstimate();
+        start.addEventListener('change', () => updateEstimate(true));
+        end.addEventListener('change', () => updateEstimate());
+        updateEstimate(true);
     </script>
 }

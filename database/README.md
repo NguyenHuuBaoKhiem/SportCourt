@@ -47,13 +47,13 @@ Seed 5 môn hiện nằm trong `InitialCreate` với ID cố định 1–5; EF c
 
 ## Quy tắc dữ liệu
 
-`Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` lưu giá đã chốt. Khách tra cứu bằng `BookingCode` và số điện thoại. Mật khẩu nhân viên chỉ lưu dạng hash. Dùng `DateTimeOffset` cho thời gian, `decimal` cho tiền. Khi đặt hoặc đổi giờ, dùng transaction `Serializable` để kiểm tra sân hoạt động, lịch khóa và đơn chưa hủy; hai khoảng giao nhau khi `existing.StartsAt < requested.EndsAt && existing.EndsAt > requested.StartsAt`. Lịch cố định 06:00–22:00 hằng ngày chia thành ô 1 giờ cho mọi sân. Khi tạo sân, hệ thống tạo dữ liệu `CourtOpeningHours` mặc định; không có màn hình để nhân viên tạo/sửa lịch mở cửa. Khách được chọn nhiều ô liên tiếp. Chỉ các ô có đơn hiệu lực hoặc `CourtBlocks` mới không thể đặt.
+`Courts.HourlyRate` là giá hiện tại; `Bookings.TotalAmount` lưu giá đã chốt. Khách tra cứu danh sách đơn bằng số điện thoại. Lệnh thanh toán vẫn dùng mã đơn và số điện thoại để chọn đúng đơn. Mật khẩu nhân viên chỉ lưu dạng hash. Dùng `DateTimeOffset` cho thời gian, `decimal` cho tiền. Khi đặt hoặc đổi giờ, dùng transaction `Serializable` để kiểm tra sân hoạt động, lịch khóa và đơn chưa hủy; hai khoảng giao nhau khi `existing.StartsAt < requested.EndsAt && existing.EndsAt > requested.StartsAt`. Lịch cố định 06:00–22:00 hằng ngày chia thành ô 1 giờ cho mọi sân. Khi tạo sân, hệ thống tạo dữ liệu `CourtOpeningHours` mặc định; không có màn hình để nhân viên tạo/sửa lịch mở cửa. Khách được chọn nhiều ô liên tiếp. Chỉ các ô có đơn hiệu lực hoặc `CourtBlocks` mới không thể đặt.
 
 ## Kế hoạch thanh toán cọc bằng VNPay Sandbox
 
-Đã triển khai trang `/Payments`, mã gọi VNPay Sandbox và các callback. `Payments` ghi khoản tiền đã nhận; `VnpayPaymentAttempts` lưu từng lần thử với `TxnRef` duy nhất, số tiền cọc, trạng thái, mã phản hồi và liên kết tùy chọn tới khoản tiền đã ghi nhận. Không lưu dữ liệu thẻ. Quy ước bản demo: cọc bằng `Ceiling(Bookings.TotalAmount * 0.30)` VND và giữ ô 15 phút kể từ `Bookings.CreatedAt`. Web kiểm tra đơn quá hạn mỗi 30 giây.
+Đã triển khai trang `/Payments`, mã gọi VNPay Sandbox và các callback. `Payments` ghi khoản tiền đã nhận; `VnpayPaymentAttempts` lưu từng lần thử với `TxnRef` duy nhất, số tiền cọc, trạng thái, mã phản hồi và liên kết tùy chọn tới khoản tiền đã ghi nhận. Không lưu dữ liệu thẻ. Quy ước bản demo: cọc bằng `Ceiling(Bookings.TotalAmount * 0.30)` VND và khách có 15 phút thanh toán kể từ `Bookings.CreatedAt`; backend giữ ô 20 phút để chờ IPN. Web kiểm tra đơn quá hạn mỗi 30 giây.
 
-Luồng hiện tại: tạo đơn `pending`, khách bấm Thanh toán cọc và hệ thống tạo lần thử cọc; chuyển khách tới VNPay Sandbox; VNPay đưa trình duyệt về `/Payments/VnpayReturn` và gọi `/Payments/VnpayIpn` tới máy chủ. Máy chủ kiểm tra chữ ký, `TxnRef`, số tiền, trạng thái; chỉ IPN hợp lệ mới ghi `Payments` với `Method = vnpay` và xác nhận đơn trong transaction. Callback lặp không ghi thêm tiền; thất bại hoặc quá 15 phút thì hủy đơn chờ và nhả ô. Thanh toán thành công đến muộn được ghi nhận để đối soát, nhưng đơn đã hủy không được tự xác nhận lại. ReturnUrl chỉ hiển thị trạng thái đã lưu.
+Luồng hiện tại: tạo đơn `pending`, khách bấm Thanh toán cọc và hệ thống tạo lần thử cọc; chuyển khách tới VNPay Sandbox; VNPay đưa trình duyệt về `/Payments/VnpayReturn` và gọi `/Payments/VnpayIpn` tới máy chủ. Máy chủ kiểm tra chữ ký, `TxnRef`, số tiền, trạng thái; chỉ IPN hợp lệ mới ghi `Payments` với `Method = vnpay` và xác nhận đơn trong transaction. Callback lặp không ghi thêm tiền; thất bại hoặc quá 20 phút thì hủy đơn chờ và nhả ô. Thanh toán thành công đến muộn được ghi nhận để đối soát, nhưng đơn đã hủy không được tự xác nhận lại. ReturnUrl chỉ hiển thị trạng thái đã lưu.
 
 ### Chạy thử callback trước khi deploy
 
@@ -65,3 +65,11 @@ Luồng hiện tại: tạo đơn `pending`, khách bấm Thanh toán cọc và 
 QueryDR chỉ là đường đối soát dự phòng. Mã tạo yêu cầu và kiểm tra chữ ký đã có, nhưng VNPay Sandbox hiện trả `vnp_ResponseCode=99` trong các lần thử với giao dịch đã thanh toán; không coi QueryDR là đã kiểm chứng. Nếu gặp trường hợp này, giữ nguyên dữ liệu thanh toán và đối chiếu với VNPay. Khi triển khai trên máy khác hoặc domain khác, cập nhật `QueryIpAddress` theo IP công khai của máy chủ gửi API.
 
 VNPay Sandbox chỉ dành cho giao dịch thử nghiệm. Ngrok Free có giới hạn sử dụng; khi triển khai thật cần domain HTTPS và thông tin merchant production riêng. Không dùng ngrok như hạ tầng production.
+
+## Cập nhật quản lý số sân và tra cứu đơn
+
+Chạy lại lệnh EF database update khi lấy code mới. Các migration AddFootballCourtType, AddCourtNumbers và NumberCourtsByType thêm loại sân bóng đá và đánh số sân liên tiếp theo từng môn, riêng bóng đá theo loại 5, 7, 11 người. ID sân và khóa ngoại của đơn vẫn giữ nguyên. Sân bóng đá cũ chưa có loại vẫn hiển thị là chưa phân loại trong trang quản lý để nhân viên chọn loại phù hợp khi sửa.
+
+Khách có 15 phút để bắt đầu và hoàn tất thao tác thanh toán. Trong 5 phút dự phòng tiếp theo, web khóa nút bắt đầu cọc mới và tiếp tục giữ ô để xử lý phản hồi IPN. Hết 20 phút, đơn chưa thu cọc sẽ được hủy trong lần quét kế tiếp. Thời điểm hết hạn gửi đến trang VNPay theo mốc 15 phút, còn ExpiresAt của lần thử lưu mốc 20 phút để xác thực phản hồi.
+
+Bộ kiểm tra SQL chạy bằng lệnh dotnet run --project tests/SportCourt.Bookings.Checks/SportCourt.Bookings.Checks.csproj -c Release -- --sql khi biến môi trường SPORTCOURT_TEST_CONNECTION trỏ tới SportCourtManager tại 127.0.0.1,14333. Các ca tạo dữ liệu giả lập có đánh dấu riêng và dọn dữ liệu đó sau khi chạy. Chuỗi kết nối chỉ đặt cục bộ.

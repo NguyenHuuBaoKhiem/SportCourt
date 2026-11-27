@@ -6,10 +6,6 @@ namespace SportCourt.Web.ViewModels;
 
 public sealed class BookingLookupViewModel
 {
-    [Display(Name = "Mã đặt sân")]
-    [Required(ErrorMessage = "Vui lòng nhập mã đặt sân.")]
-    public string BookingCode { get; set; } = "";
-
     [Display(Name = "Số điện thoại")]
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
     public string Phone { get; set; } = "";
@@ -18,7 +14,7 @@ public sealed class BookingLookupViewModel
     public bool NotFound { get; set; }
 
     [BindNever]
-    public BookingLookupResult? Result { get; set; }
+    public IReadOnlyList<BookingLookupResult> Results { get; set; } = [];
 }
 
 public sealed record BookingLookupResult(

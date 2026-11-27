@@ -50,7 +50,8 @@ public static class VnpayDepositStarter
         }
 
         var expiresAt = booking.CreatedAt.Add(PaymentRules.BookingHoldDuration);
-        if (booking.Status != "pending" || now >= expiresAt || booking.TotalAmount <= 0m ||
+        var paymentDeadline = booking.CreatedAt.Add(PaymentRules.CustomerPaymentDuration);
+        if (booking.Status != "pending" || now >= paymentDeadline || booking.TotalAmount <= 0m ||
             decimal.Truncate(booking.TotalAmount) != booking.TotalAmount)
         {
             return new(DepositStartStatus.BookingUnavailable);
@@ -88,7 +89,7 @@ public static class VnpayDepositStarter
         await transaction.CommitAsync(cancellationToken);
 
         return new(DepositStartStatus.Created,
-            BuildPaymentUrl(settings, clientIp, booking.BookingCode, txnRef, amount, now, expiresAt));
+            BuildPaymentUrl(settings, clientIp, booking.BookingCode, txnRef, amount, now, paymentDeadline));
     }
 
     private static string BuildPaymentUrl(VnpaySandboxSettings settings, string clientIp,

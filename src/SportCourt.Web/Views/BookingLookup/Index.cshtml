@@ -4,17 +4,11 @@
 <div class="sc-shell sc-customer-page sc-narrow">
     <header class="sc-page-heading">
         <h1>Tra cứu đơn</h1>
-        <p>Nhập mã đặt sân và số điện thoại đã dùng lúc đặt sân.</p>
+        <p>Nhập số điện thoại đã dùng lúc đặt sân để xem các đơn đã đặt.</p>
     </header>
-    <form asp-controller="BookingLookup" asp-action="Index" method="post" class="sc-panel sc-form" novalidate>
+    <form asp-controller="BookingLookup" asp-action="Index" method="post" class="sc-panel sc-form">
         <div class="row g-3">
-            <div class="col-sm-6">
-                <label asp-for="BookingCode" class="form-label"></label>
-                <input asp-for="BookingCode" class="form-control" autocomplete="off" autocapitalize="characters"
-                       spellcheck="false" required aria-describedby="booking-code-error" />
-                <span asp-validation-for="BookingCode" id="booking-code-error" class="text-danger"></span>
-            </div>
-            <div class="col-sm-6">
+            <div class="col-12">
                 <label asp-for="Phone" class="form-label"></label>
                 <input asp-for="Phone" class="form-control" type="tel" autocomplete="tel"
                        required aria-describedby="booking-phone-error" />
@@ -28,16 +22,16 @@
         }
     </form>
 
-    @if (Model.Result is { } result)
+    @foreach (var result in Model.Results)
     {
         var vietnam = TimeSpan.FromHours(7);
         var start = result.StartsAt.ToOffset(vietnam);
         var end = result.EndsAt.ToOffset(vietnam);
         var endLabel = start.Date == end.Date ? end.ToString("HH:mm") : end.ToString("dd/MM/yyyy HH:mm");
-        var statusLabel = result.Status == "expired" ? "Đã hết hạn giữ chỗ" : AdminUi.Status(result.Status);
+        var statusLabel = result.Status == "expired" ? "Đã hết thời gian thanh toán, đang chờ kết quả giao dịch" : AdminUi.Status(result.Status);
 
-        <section class="sc-panel mt-4" aria-labelledby="booking-lookup-result">
-            <h2 id="booking-lookup-result">Đơn @result.Payment.BookingCode</h2>
+        <section class="sc-panel mt-4" aria-labelledby="booking-lookup-result-@result.Payment.BookingId">
+            <h2 id="booking-lookup-result-@result.Payment.BookingId">Đơn @result.Payment.BookingCode</h2>
             <p class="sc-page-tag">@statusLabel</p>
             <dl class="sc-data">
                 <div><dt>Sân</dt><dd>@result.CourtName</dd></div>

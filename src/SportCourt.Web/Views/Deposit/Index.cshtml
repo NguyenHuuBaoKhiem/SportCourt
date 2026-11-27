@@ -4,20 +4,16 @@
 <div class="sc-shell sc-customer-page sc-narrow">
     <header class="sc-page-heading">
         <h1>Thanh toán cọc</h1>
-        <p>Nhập mã đơn và số điện thoại đã dùng khi đặt sân để xem khoản cọc.</p>
+        <p>Nhập số điện thoại đã dùng khi đặt sân, chọn đơn cần thanh toán cọc.</p>
     </header>
     @if (!string.IsNullOrWhiteSpace(Model.Message))
     {
         <p class="sc-message" role="status">@Model.Message</p>
     }
 
-    <form asp-controller="Deposit" asp-action="Lookup" method="post" class="sc-panel sc-form">
+    <form asp-controller="BookingLookup" asp-action="Index" method="post" class="sc-panel sc-form">
         <div class="row g-3">
-            <div class="col-sm-6">
-                <label asp-for="BookingCode" class="form-label">Mã đơn</label>
-                <input asp-for="BookingCode" class="form-control" maxlength="30" required autocomplete="off" />
-            </div>
-            <div class="col-sm-6">
+            <div class="col-12">
                 <label asp-for="Phone" class="form-label">Số điện thoại</label>
                 <input asp-for="Phone" class="form-control" type="tel" maxlength="20" required autocomplete="tel" />
             </div>

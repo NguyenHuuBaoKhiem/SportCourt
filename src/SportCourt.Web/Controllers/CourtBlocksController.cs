@@ -20,11 +20,12 @@ public class CourtBlocksController(SportCourtDbContext db) : Controller
         var blocks = await (
             from block in db.CourtBlocks.AsNoTracking()
             join court in db.Courts.AsNoTracking() on block.CourtId equals court.Id
+            join sport in db.Sports on court.SportId equals sport.Id
             orderby block.StartsAt descending, block.Id descending
             select new CourtBlockListItemViewModel
             {
                 Id = block.Id,
-                CourtName = court.Name,
+                CourtName = sport.Name + (court.FootballTeamSize.HasValue ? " " + court.FootballTeamSize + " người" : "") + " - Sân số " + court.CourtNumber,
                 StartsAt = block.StartsAt,
                 EndsAt = block.EndsAt,
                 Reason = block.Reason
@@ -133,12 +134,12 @@ public class CourtBlocksController(SportCourtDbContext db) : Controller
     private async Task PopulateCourtsAsync(CourtBlockFormViewModel model, CancellationToken cancellationToken)
     {
         model.Courts = await db.Courts.AsNoTracking()
-            .OrderBy(c => c.Name).ThenBy(c => c.Id)
-            .Select(c => new SelectListItem(c.Name + " (#" + c.Id + ")", c.Id.ToString()))
+            .Join(db.Sports, c => c.SportId, s => s.Id, (c, s) => new { Court = c, Sport = s })
+            .OrderBy(item => item.Sport.Id).ThenBy(item => item.Court.CourtNumber)
+            .Select(item => new SelectListItem(item.Sport.Name + (item.Court.FootballTeamSize.HasValue ? " " + item.Court.FootballTeamSize + " người" : "") + " - Sân số " + item.Court.CourtNumber, item.Court.Id.ToString()))
             .ToListAsync(cancellationToken);
     }
 
     private static bool IsDeadlock(Exception exception) =>
-        exception is SqlException { Number: 1205 } ||
-        exception is DbUpdateException { InnerException: SqlException { Number: 1205 } };
+        exception.GetBaseException() is SqlException { Number: 1205 };
 }

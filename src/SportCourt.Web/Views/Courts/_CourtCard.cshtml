@@ -20,8 +20,11 @@
     </div>
     <div class="sc-court-meta">
         <p class="sc-court-sport">@Model.SportName</p>
+        @if (Model.SportCode == "football" && Model.FootballTeamSize.HasValue)
+        {
+            <p class="mb-2">Loại sân @Model.FootballTeamSize người</p>
+        }
         <h3>@Model.Name</h3>
-        <p class="sc-court-address">@Model.Location</p>
         <div class="sc-court-link">
             <span><strong>@AdminUi.Money(Model.HourlyRate)</strong> / giờ</span>
             <a asp-controller="Courts" asp-action="Details" asp-route-id="@Model.Id" aria-label="Xem chi tiết sân @Model.Name">

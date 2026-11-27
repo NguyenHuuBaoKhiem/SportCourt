@@ -11,6 +11,8 @@ public class Court
 {
     public int Id { get; set; }
     public int SportId { get; set; }
+    public int? FootballTeamSize { get; set; }
+    public int CourtNumber { get; set; }
     public string Name { get; set; } = "";
     public string Location { get; set; } = "";
     public string? Description { get; set; }

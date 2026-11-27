@@ -9,7 +9,7 @@
 <div class="sc-shell sc-customer-page sc-narrow">
     <header class="sc-page-heading">
         <h1>Đã tạo đơn đặt sân</h1>
-        <p>Lưu mã đơn để tra cứu cùng số điện thoại đã dùng khi đặt sân.</p>
+        <p>Bạn có thể tra cứu đơn bằng số điện thoại đã dùng khi đặt sân.</p>
     </header>
     <section class="sc-panel" aria-label="Thông tin đặt sân">
         <dl class="sc-data">
@@ -22,7 +22,7 @@
             <div><dt>Trạng thái</dt><dd>@AdminUi.Status(Model.Status)</dd></div>
         </dl>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            @if (Model.Status == "pending")
+            @if (Model.Status == "pending" && DateTimeOffset.UtcNow < Model.ExpiresAt && Model.PaidAmount == 0 && !Model.HasPendingAttempt)
             {
                 <form asp-controller="Deposit" asp-action="Start" method="post">
                     <input type="hidden" name="BookingCode" value="@Model.BookingCode" />

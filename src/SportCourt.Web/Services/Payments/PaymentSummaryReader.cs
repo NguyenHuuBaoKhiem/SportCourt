@@ -21,39 +21,47 @@ public static class PaymentSummaryReader
         int bookingId,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
+        => (await GetManyAsync(db, [bookingId], now, cancellationToken)).SingleOrDefault();
+
+    public static async Task<IReadOnlyList<PaymentSummary>> GetManyAsync(
+        SportCourtDbContext db,
+        IReadOnlyCollection<int> bookingIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);
+        if (bookingIds.Count == 0) return [];
 
-        var booking = await db.Bookings.AsNoTracking()
-            .Where(x => x.Id == bookingId)
-            .Select(x => new { x.Id, x.BookingCode, x.Status, x.TotalAmount, x.CreatedAt })
-            .SingleOrDefaultAsync(cancellationToken);
+        var bookings = await db.Bookings.AsNoTracking()
+            .Where(booking => bookingIds.Contains(booking.Id))
+            .Select(booking => new
+            {
+                booking.Id,
+                booking.BookingCode,
+                booking.Status,
+                booking.TotalAmount,
+                booking.CreatedAt,
+                PaidAmount = db.Payments.Where(payment => payment.BookingId == booking.Id)
+                    .Sum(payment => (decimal?)payment.Amount) ?? 0m,
+                HasActiveAttempt = db.VnpayPaymentAttempts.Any(attempt => attempt.BookingId == booking.Id &&
+                    attempt.Status == "pending" && attempt.ExpiresAt > now)
+            }).ToListAsync(cancellationToken);
 
-        if (booking is null)
+        return bookings.Select(booking =>
         {
-            return null;
-        }
-
-        var paidAmount = await db.Payments.AsNoTracking()
-            .Where(x => x.BookingId == bookingId)
-            .SumAsync(x => (decimal?)x.Amount, cancellationToken) ?? 0m;
-
-        var holdExpiresAt = booking.CreatedAt.Add(PaymentRules.BookingHoldDuration);
-        var hasActiveAttempt = await db.VnpayPaymentAttempts.AsNoTracking()
-            .AnyAsync(x => x.BookingId == bookingId && x.Status == "pending" && x.ExpiresAt > now,
-                cancellationToken);
-
-        return new PaymentSummary(
-            booking.Id,
-            booking.BookingCode,
-            booking.Status,
-            booking.TotalAmount,
-            paidAmount,
-            PaymentRules.CalculateDeposit(booking.TotalAmount),
-            PaymentRules.CalculateRemaining(booking.TotalAmount, paidAmount),
-            holdExpiresAt,
-            booking.Status == "pending" && now < holdExpiresAt && booking.TotalAmount > 0m &&
-                decimal.Truncate(booking.TotalAmount) == booking.TotalAmount &&
-                paidAmount == 0m && !hasActiveAttempt);
+            var holdExpiresAt = booking.CreatedAt.Add(PaymentRules.CustomerPaymentDuration);
+            return new PaymentSummary(
+                booking.Id,
+                booking.BookingCode,
+                booking.Status,
+                booking.TotalAmount,
+                booking.PaidAmount,
+                PaymentRules.CalculateDeposit(booking.TotalAmount),
+                PaymentRules.CalculateRemaining(booking.TotalAmount, booking.PaidAmount),
+                holdExpiresAt,
+                booking.Status == "pending" && now < holdExpiresAt && booking.TotalAmount > 0m &&
+                    decimal.Truncate(booking.TotalAmount) == booking.TotalAmount &&
+                    booking.PaidAmount == 0m && !booking.HasActiveAttempt);
+        }).ToList();
     }
 }

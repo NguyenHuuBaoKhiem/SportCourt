@@ -7,23 +7,32 @@ namespace SportCourt.Web.Controllers;
 
 public class CourtsController(SportCourtDbContext db) : Controller
 {
-    public async Task<IActionResult> Index(int? sportId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int? sportId, int? footballTeamSize, CancellationToken cancellationToken)
     {
         var sports = await db.Sports.AsNoTracking().OrderBy(s => s.Id)
-            .Select(s => new SportChoiceViewModel { Id = s.Id, Name = s.Name })
+            .Select(s => new SportChoiceViewModel { Id = s.Id, Name = s.Name, Code = s.Code })
             .ToListAsync(cancellationToken);
 
         var query = db.Courts.AsNoTracking().Where(c => c.Status == "active");
         if (sportId.HasValue)
             query = query.Where(c => c.SportId == sportId.Value);
 
+        if (!sports.Any(s => s.Id == sportId && s.Code == "football"))
+            footballTeamSize = null;
+        if (footballTeamSize.HasValue)
+        {
+            if (footballTeamSize is not (5 or 7 or 11)) return BadRequest();
+            query = query.Where(c => c.FootballTeamSize == footballTeamSize.Value);
+        }
+
         var courts = await CustomerCourtCatalog.LoadCardsAsync(db,
-            query.OrderBy(c => c.Name).ThenBy(c => c.Id), cancellationToken);
+            query.OrderBy(c => c.SportId).ThenBy(c => c.CourtNumber), cancellationToken);
 
         return View(new CustomerCourtListViewModel
         {
             Sports = sports,
             SelectedSportId = sportId,
+            SelectedFootballTeamSize = footballTeamSize,
             Courts = courts
         });
     }
@@ -37,9 +46,9 @@ public class CourtsController(SportCourtDbContext db) : Controller
             select new CustomerCourtDetailsViewModel
             {
                 Id = item.Id,
-                Name = item.Name,
+                Name = "Sân số " + item.CourtNumber,
                 SportName = sport.Name,
-                Location = item.Location,
+                FootballTeamSize = item.FootballTeamSize,
                 Description = item.Description,
                 HourlyRate = item.HourlyRate
             }).FirstOrDefaultAsync(cancellationToken);

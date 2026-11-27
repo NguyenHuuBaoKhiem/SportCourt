@@ -15,10 +15,10 @@ public static class CustomerCourtCatalog
             select new CustomerCourtCardViewModel
             {
                 Id = court.Id,
-                Name = court.Name,
+                Name = "Sân số " + court.CourtNumber,
                 SportName = sport.Name,
                 SportCode = sport.Code,
-                Location = court.Location,
+                FootballTeamSize = court.FootballTeamSize,
                 HourlyRate = court.HourlyRate
             }).ToListAsync(cancellationToken);
 
