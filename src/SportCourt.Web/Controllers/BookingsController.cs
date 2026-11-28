@@ -48,6 +48,14 @@ public class BookingsController(SportCourtDbContext db) : Controller
     }
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Availability(int courtId, DateOnly date, CancellationToken ct)
+    {
+        var model = await service.GetCreateAsync(courtId, date, ct);
+        return model is null ? NotFound() : Json(new { model.Slots, model.HourlyRate });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Result(CancellationToken ct)
     {
         if (TempData.Peek("BookingResultId") is not int id) return RedirectToAction("Index", "Home");

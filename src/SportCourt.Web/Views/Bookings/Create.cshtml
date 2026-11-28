@@ -15,6 +15,7 @@
     <div class="sc-detail-grid sc-booking-grid">
         <section class="sc-panel" aria-labelledby="availability">
             <h2 id="availability">Lịch trống</h2>
+            <p id="schedule-status" class="small text-muted" role="status" aria-live="polite">Đang kết nối cập nhật lịch…</p>
             <form asp-action="Create" method="get" class="sc-form d-flex flex-wrap align-items-end gap-2 mb-3">
                 <input type="hidden" name="courtId" value="@Model.CourtId" />
                 <div>
@@ -34,24 +35,14 @@
                     @foreach (var slot in Model.Slots)
                     {
                         <li class="@(slot.Available ? "is-available" : null)">
-                            @if (slot.Available)
-                            {
-                                <button class="sc-slot-button" type="button" data-hour="@slot.Hour" aria-pressed="false" hidden>
-                                    <strong>@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00</strong>
-                                    <span>Trống</span>
-                                </button>
-                                <span class="sc-slot-static">
-                                    <strong>@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00</strong>
-                                    <span>Trống</span>
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="sc-slot-static">
-                                    <strong>@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00</strong>
-                                    <span>Bận</span>
-                                </span>
-                            }
+                            <button class="sc-slot-button" type="button" data-hour="@slot.Hour" aria-pressed="false" disabled="@(!slot.Available)" hidden>
+                                <strong>@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00</strong>
+                                <span>@(slot.Available ? "Trống" : "Bận")</span>
+                            </button>
+                            <span class="sc-slot-static">
+                                <strong>@slot.Hour.ToString("00"):00–@((slot.Hour + 1).ToString("00")):00</strong>
+                                <span>@(slot.Available ? "Trống" : "Bận")</span>
+                            </span>
                         </li>
                     }
                 </ul>
@@ -110,12 +101,14 @@
 </div>
 
 @section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
     <script>
-        const slots = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Slots));
+        let slots = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Slots));
         const start = document.getElementById('StartHour');
         const end = document.getElementById('EndHour');
         const estimate = document.getElementById('estimate');
         const slotButtons = [...document.querySelectorAll('.sc-slot-button')];
+        let courtBookable = true;
 
         function isAvailable(first, last) {
             const selected = slots.filter(slot => slot.Hour >= first && slot.Hour < last);
@@ -136,7 +129,7 @@
             const hours = last - first;
             const available = isAvailable(first, last);
             const amount = hours * Number(estimate.dataset.rate);
-            start.form.querySelector('[type="submit"]').disabled = !available;
+            start.form.querySelector('[type="submit"]').disabled = !available || !courtBookable;
             estimate.textContent = available
                 ? hours + ' giờ · ' + amount.toLocaleString('vi-VN') + ' đ dự kiến'
                 : 'Chọn các ô giờ trống liền nhau.';
@@ -166,5 +159,85 @@
         start.addEventListener('change', () => updateEstimate(true));
         end.addEventListener('change', () => updateEstimate());
         updateEstimate(true);
+
+        const scheduleStatus = document.getElementById('schedule-status');
+        const courtId = Number(document.getElementById('CourtId').value);
+        const scheduleUrl = new URL('@Url.Action("Availability", "Bookings")', location.origin);
+        scheduleUrl.searchParams.set('courtId', courtId);
+        scheduleUrl.searchParams.set('date', document.getElementById('Date').value);
+        let refreshing = false;
+        let refreshAgain = false;
+        async function refreshSchedule() {
+            if (refreshing) { refreshAgain = true; return; }
+            refreshing = true;
+            try {
+                do {
+                    refreshAgain = false;
+                    const response = await fetch(scheduleUrl, { cache: 'no-store' });
+                    if (response.status === 404) {
+                        courtBookable = false;
+                        slots = [];
+                        updateEstimate();
+                        for (const button of slotButtons) {
+                            button.disabled = true;
+                            button.closest('li').classList.remove('is-available');
+                            button.querySelector('span').textContent = 'Không nhận đặt';
+                        }
+                        scheduleStatus.textContent = 'Sân hiện không nhận đặt lịch. Vui lòng chọn sân khác.';
+                        return;
+                    }
+                    if (!response.ok) throw new Error('Schedule unavailable');
+                    const current = await response.json();
+                    courtBookable = current.hourlyRate === Number(estimate.dataset.rate);
+                    slots = current.slots.map(slot => ({ Hour: slot.hour, Available: slot.available }));
+                    for (const button of slotButtons) {
+                        const available = slots.some(slot => slot.Hour === Number(button.dataset.hour) && slot.Available);
+                        button.disabled = !available;
+                        button.closest('li').classList.toggle('is-available', available);
+                        button.querySelector('span').textContent = available ? 'Trống' : 'Bận';
+                    }
+                    updateEstimate();
+                    if (!courtBookable) {
+                        scheduleStatus.textContent = 'Giá sân đã thay đổi. Vui lòng tải lại trang để xem giá mới.';
+                    } else {
+                        scheduleStatus.textContent = 'Lịch đã cập nhật. Khung giờ bạn chọn vẫn được kiểm tra khi đặt.';
+                    }
+                } while (refreshAgain);
+            } catch {
+                scheduleStatus.textContent = 'Chưa cập nhật được lịch. Vui lòng kiểm tra kết nối hoặc tải lại trang.';
+            } finally { refreshing = false; }
+        }
+
+        const scheduleConnection = new signalR.HubConnectionBuilder()
+            .withUrl('@Url.Content("~/hubs/court-schedule")')
+            .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+            .build();
+        scheduleConnection.on('ScheduleChanged', refreshSchedule);
+        async function watchSchedule() {
+            await scheduleConnection.invoke('WatchCourt', courtId);
+            // Refetch after subscribing, including changes missed while disconnected.
+            await refreshSchedule();
+        }
+        async function connectSchedule() {
+            try {
+                await scheduleConnection.start();
+                await watchSchedule();
+            } catch {
+                scheduleStatus.textContent = 'Mất kết nối cập nhật lịch. Đang thử kết nối lại…';
+                if (scheduleConnection.state === signalR.HubConnectionState.Disconnected)
+                    setTimeout(connectSchedule, 5000);
+            }
+        }
+        scheduleConnection.onreconnecting(() => {
+            scheduleStatus.textContent = 'Mất kết nối cập nhật lịch. Đang kết nối lại…';
+        });
+        scheduleConnection.onreconnected(() => watchSchedule().catch(() => {
+            scheduleStatus.textContent = 'Chưa cập nhật được lịch. Vui lòng tải lại trang.';
+        }));
+        scheduleConnection.onclose(() => setTimeout(connectSchedule, 5000));
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshSchedule();
+        });
+        connectSchedule();
     </script>
 }

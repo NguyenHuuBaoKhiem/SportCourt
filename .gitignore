@@ -6,3 +6,6 @@
 .env
 src/SportCourt.Web/appsettings.Local.json
 
+
+# Local database volume selection
+compose.override.yaml

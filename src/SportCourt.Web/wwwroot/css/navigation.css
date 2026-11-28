@@ -177,3 +177,30 @@
 @media (prefers-reduced-motion: reduce) {
     .sc-public .sc-nav-bar[data-nav-ready] { transition: none; }
 }
+
+/* Public footer */
+.sc-public-footer { color: #e9e4dc; padding-top: 2.5rem; }
+.sc-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.15fr; gap: 2.5rem; padding-bottom: 1.75rem; }
+.sc-public-footer .sc-brand { color: #fff; }
+.sc-footer-about p, .sc-footer-column p { color: #b9b4ac; font-size: .88rem; line-height: 1.8; margin: 0; }
+.sc-footer-about > p { margin: 1rem 0; max-width: 30ch; }
+.sc-footer-tagline { color: #eea45d; font-size: .78rem; font-weight: 600; }
+.sc-footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; min-width: 0; }
+
+.sc-footer-column a, .sc-footer-bottom a { color: #c8c2b9; font-size: .85rem; text-decoration: none; line-height: 1.6; }
+.sc-public-footer a:hover { color: #ffb570; }
+.sc-public-footer a:focus-visible { outline: 2px solid #ffb570; outline-offset: 5px; border-radius: 2px; }
+.sc-footer-column .sc-footer-hours { font-size: 1.35rem; font-weight: 650; color: #fff; letter-spacing: -.04em; }
+.sc-footer-hours span { color: #eea45d; padding-inline: .2rem; }
+.sc-footer-sports { display: flex; flex-wrap: wrap; gap: .6rem; padding-bottom: 1.6rem; }
+.sc-footer-sports span { font-size: .73rem; color: #b9b4ac; border: 1px solid #34312d; border-radius: 20px; padding: .3rem .8rem; }
+.sc-public-footer .sc-footer-bottom { border-color: #34312d; color: #aaa49b; padding-top: 1.2rem; }
+@media (max-width: 1000px) {
+    .sc-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+}
+@media (max-width: 540px) {
+    .sc-public-footer { padding-top: 2.5rem; }
+    .sc-footer-grid { grid-template-columns: 1fr; gap: 1.8rem; }
+    .sc-footer-about > p { max-width: none; }
+    .sc-footer-bottom { align-items: flex-start; }
+}

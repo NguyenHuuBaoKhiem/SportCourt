@@ -5,6 +5,8 @@ using SportCourt.Web.Data;
 using SportCourt.Web.Models;
 using SportCourt.Web.Services.Authentication;
 using SportCourt.Web.Services.Payments;
+using SportCourt.Web.Services;
+using SportCourt.Web.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,10 @@ var connectionString = builder.Configuration.GetConnectionString("SportCourt")
         "Missing ConnectionStrings:SportCourt. Copy appsettings.Local.example.json to appsettings.Local.json and set your local SQL password.");
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<CourtScheduleNotifications>();
+builder.Services.AddScoped<ScheduleSaveInterceptor>();
+builder.Services.AddScoped<ScheduleTransactionInterceptor>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -35,8 +41,10 @@ builder.Services.AddHttpClient<VnpayQueryDr>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("SportCourt/1.0");
 });
 builder.Services.AddHostedService<ExpiredBookingService>();
-builder.Services.AddDbContext<SportCourtDbContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<SportCourtDbContext>((services, options) =>
+    options.UseSqlServer(connectionString).AddInterceptors(
+        services.GetRequiredService<ScheduleSaveInterceptor>(),
+        services.GetRequiredService<ScheduleTransactionInterceptor>()));
 
 var app = builder.Build();
 
@@ -54,6 +62,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
+app.MapHub<CourtScheduleHub>("/hubs/court-schedule");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")

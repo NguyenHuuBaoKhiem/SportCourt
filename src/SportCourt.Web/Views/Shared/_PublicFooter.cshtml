@@ -1,22 +1,43 @@
 <footer class="sc-public-footer">
     <div class="sc-shell">
-        <div class="sc-footer-links">
-            <a class="sc-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true"></span> SportCourt</a>
-            <nav aria-label="Liên kết chân trang">
+        <div class="sc-footer-grid">
+            <div class="sc-footer-about">
+                <a class="sc-brand" asp-controller="Home" asp-action="Index"><span class="sc-brand-mark" aria-hidden="true"></span> SportCourt</a>
+                <p>Kết nối đam mê, đặt sân dễ dàng. Tìm khung giờ phù hợp và sẵn sàng cho trận đấu tiếp theo cùng bạn bè.</p>
+                <span class="sc-footer-tagline">Chọn sân · Chọn giờ · Vào trận</span>
+            </div>
+            <nav class="sc-footer-column" aria-label="Khám phá SportCourt">
+
                 <a asp-controller="Courts" asp-action="Index">Danh sách sân</a>
-                <a asp-controller="BookingLookup" asp-action="Index">Tra cứu đơn</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="sports-heading">Các môn thể thao</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="cach-dat-san">Hướng dẫn đặt sân</a>
+                <a asp-controller="BookingLookup" asp-action="Index">Tra cứu đơn đặt sân</a>
+            </nav>
+            <section class="sc-footer-column" aria-label="Giờ hoạt động">
+
+                <p class="sc-footer-hours">06:00 <span>–</span> 22:00</p>
+                <p>Tất cả các ngày trong tuần</p>
+                <p>Đặt theo từng giờ, có thể chọn nhiều giờ liên tiếp.</p>
+            </section>
+            <section class="sc-footer-column" aria-label="Hỗ trợ đặt sân">
+
+                <p>Dùng số điện thoại đã đặt sân để tra cứu lịch chơi và tình trạng thanh toán.</p>
+                <a asp-controller="BookingLookup" asp-action="Index">Kiểm tra đơn của bạn <span aria-hidden="true">↗</span></a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a asp-controller="AdminCourts" asp-action="Index">Quản lý sân</a>
+                    <a asp-controller="AdminCourts" asp-action="Index">Quản lý sân <span aria-hidden="true">↗</span></a>
                 }
                 else
                 {
-                    <a asp-controller="StaffAuth" asp-action="Login">Nhân viên</a>
+                    <a asp-controller="StaffAuth" asp-action="Login">Đăng nhập nhân viên <span aria-hidden="true">↗</span></a>
                 }
-            </nav>
+            </section>
+        </div>
+        <div class="sc-footer-sports" aria-label="Các môn thể thao">
+            <span>Bóng đá</span><span>Bóng chuyền</span><span>Bóng rổ</span><span>Pickleball</span><span>Cầu lông</span>
         </div>
         <div class="sc-footer-bottom">
-            <small>© @DateTime.Today.Year SportCourt</small>
+            <small>© @DateTime.Today.Year SportCourt. Bảo lưu mọi quyền.</small>
             <a href="#top">Về đầu trang ↑</a>
         </div>
     </div>
