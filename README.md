@@ -24,11 +24,13 @@ Mở [trang đăng nhập nhân viên](http://localhost:5272/StaffAuth/Login). K
 
 ## Chat với nhân viên
 
-Khách bấm **Chat với nhân viên** ở góc dưới trang khách. Nhân viên đăng nhập rồi vào **Tin nhắn** tại `/SupportChat` để chọn hội thoại và trả lời. Tin nhắn truyền qua SignalR, lưu trong SQL Server và có huy hiệu chưa đọc. Khi nhân viên chưa mở web, tin khách vẫn được lưu để trả lời sau; trạng thái “Đã kết nối” chỉ nói về kết nối tới máy chủ.
+Khách bấm **bong bóng chat** ở góc dưới trang khách; có thể kéo bằng chuột/cảm ứng và vị trí được lưu trên trình duyệt. Phím mũi tên di chuyển bong bóng, Home đưa về góc phải. Hộp chat luôn được giới hạn trong vùng nhìn thấy khi thay đổi kích thước cửa sổ. Nhân viên đăng nhập rồi vào **Tin nhắn** tại `/SupportChat` để chọn hội thoại và trả lời. Tin nhắn truyền qua SignalR, lưu trong SQL Server và có huy hiệu chưa đọc. Khi nhân viên chưa mở web, tin khách vẫn được lưu để trả lời sau; trạng thái “Đã kết nối” chỉ nói về kết nối tới máy chủ.
 
-Sau khi lấy code có chat, chạy lại lệnh migration ở phần Bắt đầu. Migration `AddSupportChat` thêm `ChatConversations` và `ChatMessages`, nâng tổng số lên 12 bảng nghiệp vụ. Không cần khóa API hoặc dịch vụ chat trả phí. SignalR dùng thư viện đã có trong dự án.
+Sau khi lấy code có chat, chạy lại lệnh migration ở phần Bắt đầu. Migration `AddSupportChat` thêm `ChatConversations` và `ChatMessages`; `AddChatGuestContact` bổ sung thông tin liên hệ và trạng thái xử lý, nâng tổng số lên 12 bảng nghiệp vụ. Không cần khóa API hoặc dịch vụ chat trả phí. SignalR dùng thư viện đã có trong dự án.
 
-Khách không cần tài khoản; trình duyệt giữ cookie HttpOnly được bảo vệ trong 30 ngày. Dùng lại cùng trình duyệt/cookie để mở lịch sử. Xóa cookie hoặc đổi trình duyệt sẽ tạo hội thoại khác; lịch sử cũ vẫn lưu ở phía nhân viên. Không gửi mật khẩu, thông tin thẻ hoặc khóa bí mật qua chat.
+Khách không cần tài khoản nhưng phải nhập **họ tên và số điện thoại Việt Nam hợp lệ** trước khi chat. Hỗ trợ nhập số dạng +84, có thể sửa thông tin liên hệ của chính hội thoại. Đây là thông tin tự cung cấp, **chưa xác minh OTP**; không dùng số điện thoại để mở hội thoại của trình duyệt khác hoặc tự ghép hồ sơ Customers. Trình duyệt giữ cookie HttpOnly được bảo vệ trong 30 ngày. Dùng lại cùng trình duyệt/cookie để mở lịch sử. Xóa cookie hoặc đổi trình duyệt sẽ tạo hội thoại khác; lịch sử cũ vẫn lưu ở phía nhân viên. Không gửi mật khẩu, thông tin thẻ hoặc khóa bí mật qua chat.
+
+Nhân viên có thể tìm theo tên/số điện thoại, lọc chờ trả lời/chưa đọc/đã xử lý, đánh dấu đã xử lý và mở lại. Tin mới từ khách tự mở lại yêu cầu; thử gửi lại tin cũ không làm mở lại. Tên người gửi trên các tin cũ giữ nguyên khi sửa thông tin liên hệ. Bản nháp khách lưu riêng trong phiên trình duyệt tối đa 24 giờ; bản nháp nhân viên giữ khi chuyển hội thoại trong tab hiện tại. Trạng thái đã đọc đồng bộ giữa các tab.
 
 Mỗi tin tối đa 1.000 ký tự, Enter để gửi, Shift+Enter để xuống dòng. Kết nối tự thử lại khi mạng gián đoạn; có thể tải các tin cũ theo từng trang. Huy hiệu phía nhân viên dùng trạng thái đã đọc chung cho hộp thư của các nhân viên.
 

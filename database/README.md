@@ -78,8 +78,12 @@ Bộ kiểm tra SQL chạy bằng lệnh dotnet run --project tests/SportCourt.B
 
 Migration `AddSupportChat` chỉ thêm hai bảng và các chỉ mục, không thay đổi dữ liệu đặt sân hay thanh toán. Máy đã có database chỉ cần chạy `dotnet ef database update` như trên.
 
-- `ChatConversations`: ID hội thoại GUID, thời điểm tạo/cập nhật, mốc tin đã đọc chung cho nhân viên và mốc đã đọc của khách.
+- `ChatConversations`: ID hội thoại GUID, `GuestName`, `GuestPhone`, thời điểm tạo/cập nhật, mốc tin đã đọc chung cho nhân viên và mốc đã đọc của khách; `ResolvedAt` và FK tùy chọn `ResolvedByStaffUserId` ghi lần đánh dấu xử lý. Có chỉ mục số điện thoại, ràng buộc cặp tên/số điện thoại và cặp thời điểm/người xử lý.
 - `ChatMessages`: nội dung, thời gian gửi, tên người gửi được chốt khi gửi, `ConversationId`, `ClientMessageId` và `StaffUserId` tùy chọn. `StaffUserId` rỗng là tin khách; có giá trị là tin nhân viên.
 - `ChatConversations` 1:N `ChatMessages`; `StaffUsers` 1:N `ChatMessages`. FK nhân viên không cascade delete. Khóa duy nhất `(ConversationId, ClientMessageId)` ngăn lưu trùng khi gửi lại; chỉ mục `(ConversationId, Id)` phục vụ tải lịch sử.
 
-Hội thoại được tạo khi khách gửi tin đầu tiên, không tạo hàng dữ liệu chỉ vì mở web. Hội thoại không gắn bắt buộc vào Customers hay Bookings, vì khách có thể hỏi trước khi đặt sân. Cookie có chữ ký bảo vệ xác định quyền xem của khách; phía nhân viên phải đăng nhập. Tin được commit trước khi phát sự kiện SignalR để lần tải lại lấy đúng dữ liệu đã lưu. Trạng thái đọc của nhân viên dùng chung cho hộp thư, không phải mốc riêng của từng tài khoản.
+Hội thoại được tạo khi khách gửi form liên hệ hợp lệ, không tạo hàng dữ liệu chỉ vì mở web. Hộp thư nhân viên chỉ liệt kê hội thoại đã có ít nhất một tin, tránh hồ sơ trống làm rối danh sách. Hội thoại không gắn bắt buộc vào Customers hay Bookings, vì khách có thể hỏi trước khi đặt sân. Cookie có chữ ký bảo vệ xác định quyền xem của khách; phía nhân viên phải đăng nhập. Tin được commit trước khi phát sự kiện SignalR để lần tải lại lấy đúng dữ liệu đã lưu. Trạng thái đọc của nhân viên dùng chung cho hộp thư, không phải mốc riêng của từng tài khoản.
+
+Migration `AddChatGuestContact` bổ sung cột, FK và check constraint, vẫn giữ 12 bảng nghiệp vụ. Các hội thoại cũ được giữ nguyên; tên/số điện thoại có thể null để tương thích dữ liệu cũ, nhưng khách bắt buộc hoàn tất form trước lần gửi tiếp theo. Không xóa lịch sử hoặc tự suy đoán thông tin liên hệ.
+
+Số điện thoại không phải khóa duy nhất hay bằng chứng sở hữu hội thoại. Hai trình duyệt nhập cùng số vẫn có ID và lịch sử tách biệt, vì hệ thống chưa xác minh OTP. Sửa thông tin liên hệ không đổi Customers/Bookings hoặc tên người gửi đã lưu trên tin cũ. Gửi tin và đóng/mở yêu cầu dùng cùng khóa transaction theo hội thoại để xử lý thao tác đồng thời. Tin khách mới xóa dấu đã xử lý; retry cùng ClientMessageId chỉ trả lại tin đã lưu và không đổi trạng thái yêu cầu.

@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SportCourt.Web.Data;
+using Microsoft.AspNetCore.SignalR;
+using SportCourt.Web.Models;
 using SportCourt.Web.Services.Chat;
 
 namespace SportCourt.Web.Controllers;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class SupportChatController(ChatSession session, ChatService chat, SportCourtDbContext db) : Controller
+public sealed class SupportChatController(ChatSession session, ChatService chat) : Controller
 {
     [Authorize]
     public IActionResult Index() => View();
@@ -16,9 +16,17 @@ public sealed class SupportChatController(ChatSession session, ChatService chat,
     public async Task<IActionResult> Session(CancellationToken ct)
     {
         var id = session.GetOrCreate(HttpContext);
-        var unread = await db.ChatMessages.CountAsync(message => message.ConversationId == id && message.StaffUserId != null &&
-            db.ChatConversations.Any(conversation => conversation.Id == id && message.Id > conversation.GuestReadMessageId), ct);
-        return Json(new { conversationId = id, unreadCount = unread });
+        return Json(await chat.SessionAsync(id, ct));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Start([FromForm] ChatContactInput input, CancellationToken ct)
+    {
+        var id = session.Read(HttpContext);
+        if (id is null) return BadRequest(new { message = "Không nhận được cookie chat. Vui lòng cho phép cookie của trang và tải lại." });
+        try { return Json(await chat.SaveContactAsync(id.Value, input, ct)); }
+        catch (HubException error) { return BadRequest(new { message = error.Message }); }
     }
 
     [HttpGet]
@@ -30,10 +38,20 @@ public sealed class SupportChatController(ChatSession session, ChatService chat,
 
     [Authorize]
     [HttpGet]
-    public async Task<IActionResult> Inbox(int offset, CancellationToken ct)
+    public async Task<IActionResult> Inbox(int offset, string? search, string? state, CancellationToken ct)
     {
         await chat.RequireStaffAsync(User, ct);
-        return Json(await chat.InboxAsync(offset, ct));
+        try { return Json(await chat.InboxAsync(offset, search, state, ct)); }
+        catch (HubException error) { return BadRequest(new { message = error.Message }); }
+    }
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid conversationId, CancellationToken ct)
+    {
+        await chat.RequireStaffAsync(User, ct);
+        var result = await chat.DetailsAsync(conversationId, ct);
+        return result is null ? NotFound() : Json(result);
     }
 
     [Authorize]

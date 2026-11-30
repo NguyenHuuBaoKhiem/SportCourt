@@ -12,6 +12,13 @@
         return response.json();
     }
 
+    async function postForm(url, form) {
+        const response = await fetch(url, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(payload?.message ?? 'Chưa lưu được thông tin. Vui lòng tải lại trang rồi thử lại.');
+        return payload;
+    }
+
     function makeConnection(url, onReady, onState) {
         const connection = new signalR.HubConnectionBuilder().withUrl(url)
             .withAutomaticReconnect([0, 2000, 5000, 10000]).build();
@@ -118,5 +125,5 @@
         element.hidden = false;
     }
 
-    window.SportCourtChat = { getJson, makeConnection, Transcript, wireCompose, showError, formatTime };
+    window.SportCourtChat = { getJson, postForm, makeConnection, Transcript, wireCompose, showError, formatTime };
 })();

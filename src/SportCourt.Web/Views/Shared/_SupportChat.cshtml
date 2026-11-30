@@ -3,26 +3,49 @@
 {
     <div class="sc-chat" data-customer-chat
          data-resume="@(ChatSession.Read(Context).HasValue ? "true" : "false")"
-         data-session-url="@Url.Action("Session", "SupportChat")"
-         data-history-url="@Url.Action("Mine", "SupportChat")"
-         data-hub-url="@Url.Content("~/hubs/support-chat")">
-        <button type="button" class="sc-chat-launcher" aria-expanded="false" aria-controls="customer-chat-panel">
-            Chat với nhân viên <span class="chat-unread" data-chat-unread hidden></span>
+         data-session-url="@Url.Action("Session", "SupportChat")" data-start-url="@Url.Action("Start", "SupportChat")"
+         data-history-url="@Url.Action("Mine", "SupportChat")" data-hub-url="@Url.Content("~/hubs/support-chat")">
+        <button type="button" class="sc-chat-launcher" aria-label="Chat với nhân viên" aria-expanded="false"
+                aria-controls="customer-chat-panel" aria-describedby="chat-move-help" title="Chat với nhân viên · Kéo để di chuyển">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>
+            <span class="chat-unread" data-chat-unread hidden></span>
         </button>
+        <span class="visually-hidden" data-chat-announcement role="status" aria-live="polite"></span>
+        <span id="chat-move-help" class="visually-hidden">Kéo để di chuyển. Khi dùng bàn phím, nhấn phím mũi tên để di chuyển, Home để đưa về góc phải.</span>
         <section id="customer-chat-panel" class="sc-chat-panel" role="dialog" aria-labelledby="customer-chat-title" hidden>
             <header class="chat-heading">
-                <div><h2 id="customer-chat-title">Hỗ trợ SportCourt</h2><p data-chat-status role="status">Gửi câu hỏi, nhân viên sẽ trả lời tại đây.</p></div>
+                <span class="chat-brand-mark" aria-hidden="true">S</span>
+                <div class="chat-heading-copy"><span class="chat-eyebrow">SPORTCOURT · HỖ TRỢ</span><h2 id="customer-chat-title">Cùng bạn vào sân</h2><p data-chat-status role="status">Gửi câu hỏi, chúng tôi sẽ hỗ trợ bạn.</p></div>
                 <button type="button" class="chat-close" aria-label="Đóng chat">×</button>
             </header>
-            <button type="button" class="chat-older" data-chat-older hidden>Xem tin nhắn trước</button>
-            <ol class="chat-log" data-chat-log aria-label="Tin nhắn với nhân viên" aria-live="polite"></ol>
-            <p class="chat-error" data-chat-error role="alert" hidden></p>
-            <form class="chat-compose" data-chat-form>
-                <label class="visually-hidden" for="customer-chat-message">Tin nhắn cho nhân viên</label>
-                <textarea id="customer-chat-message" name="message" rows="2" maxlength="1000" required
-                          placeholder="Bạn cần hỗ trợ gì?" data-chat-input></textarea>
-                <div class="chat-compose-bottom"><span data-chat-count>0/1000</span><button type="submit" data-chat-send disabled>Gửi</button></div>
+            <form class="chat-contact-form" data-chat-contact>
+                @Html.AntiForgeryToken()
+                <span class="chat-contact-tag">BẮT ĐẦU TRÒ CHUYỆN</span>
+                <h3>SportCourt chào bạn!</h3>
+                <p>Cho chúng tôi biết tên và số điện thoại để tiện hỗ trợ đặt sân.</p>
+                <label for="chat-contact-name">Họ và tên</label>
+                <input id="chat-contact-name" name="Name" autocomplete="name" minlength="2" maxlength="120" required placeholder="Ví dụ: Nguyễn Minh Anh" data-contact-name />
+                <label for="chat-contact-phone">Số điện thoại</label>
+                <input id="chat-contact-phone" name="Phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ví dụ: 0912 345 678" data-contact-phone />
+                <p class="chat-error" data-contact-error role="alert" hidden></p>
+                <button type="submit" class="chat-primary" data-contact-submit>Bắt đầu chat <span aria-hidden="true">→</span></button>
+                <button type="button" class="chat-text-button" data-contact-cancel hidden>Quay lại hội thoại</button>
+                <small>Thông tin dùng để liên hệ hỗ trợ. Không gửi mật khẩu, mã OTP hoặc thông tin thẻ qua chat.</small>
             </form>
+            <div class="chat-customer-thread" data-customer-thread hidden>
+                <div class="chat-identity-bar"><span data-contact-summary></span><button type="button" data-edit-contact>Sửa thông tin</button></div>
+                <p class="chat-resolved-note" data-chat-resolved hidden>Yêu cầu đã được xử lý. Bạn có câu hỏi khác? Gửi tin để tiếp tục.</p>
+                <button type="button" class="chat-older" data-chat-older hidden>Xem tin nhắn trước</button>
+                <ol class="chat-log" data-chat-log aria-label="Tin nhắn với nhân viên" aria-live="polite"></ol>
+                <p class="chat-error" data-chat-error role="alert" hidden></p>
+                <form class="chat-compose" data-chat-form>
+                    <label class="visually-hidden" for="customer-chat-message">Tin nhắn cho nhân viên</label>
+                    <textarea id="customer-chat-message" name="message" rows="2" maxlength="1000" required placeholder="Bạn cần hỗ trợ gì?" data-chat-input></textarea>
+                    <div class="chat-compose-bottom"><span data-chat-count>0/1000</span><button type="submit" data-chat-send disabled>Gửi <span aria-hidden="true">↗</span></button></div>
+                    <p class="chat-compose-hint">Enter để gửi · Shift+Enter để xuống dòng</p>
+                </form>
+                <p class="chat-offline-note">Bạn có thể để lại tin nhắn; nhân viên sẽ trả lời tại đây.</p>
+            </div>
         </section>
     </div>
 }

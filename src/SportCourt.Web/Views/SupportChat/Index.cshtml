@@ -2,29 +2,37 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = "Tin nhắn";
 }
-<div class="admin-page-heading">
-    <div><h1>Tin nhắn hỗ trợ</h1><p>Trả lời câu hỏi của khách hàng.</p></div>
-</div>
-<div class="chat-workspace" data-staff-chat
-     data-inbox-url="@Url.Action("Inbox")" data-history-url="@Url.Action("History")"
-     data-hub-url="@Url.Content("~/hubs/support-chat")">
+<div class="admin-page-heading"><div><h1>Tin nhắn hỗ trợ</h1><p>Hộp thư chung của nhân viên · Theo dõi và trả lời khách hàng.</p></div></div>
+<div class="chat-workspace" data-staff-chat data-inbox-url="@Url.Action("Inbox")" data-history-url="@Url.Action("History")"
+     data-details-url="@Url.Action("Details")" data-hub-url="@Url.Content("~/hubs/support-chat")">
     <aside class="chat-inbox" aria-label="Hội thoại khách hàng">
-        <header class="chat-inbox-heading"><h2>Hội thoại</h2><span data-inbox-count>0 chưa đọc</span></header>
+        <header class="chat-inbox-heading"><h2>Hộp thư khách hàng</h2><span data-inbox-count>0 chưa đọc</span></header>
         <p class="chat-connection" data-chat-status role="status">Đang kết nối…</p>
+        <div class="chat-inbox-tools">
+            <label class="visually-hidden" for="chat-search">Tìm tên hoặc số điện thoại</label>
+            <input id="chat-search" type="search" placeholder="Tìm tên hoặc số điện thoại…" maxlength="120" data-inbox-search />
+            <label class="visually-hidden" for="chat-filter">Lọc hội thoại</label>
+            <select id="chat-filter" data-inbox-filter><option value="all">Tất cả hội thoại</option><option value="waiting">Chờ trả lời</option><option value="unread">Chưa đọc</option><option value="resolved">Đã xử lý</option></select>
+        </div>
         <p class="chat-error" data-inbox-error role="alert" hidden></p>
         <div class="chat-conversations" data-chat-conversations></div>
         <button type="button" class="chat-older" data-inbox-more hidden>Xem thêm hội thoại</button>
     </aside>
     <section class="chat-thread" aria-label="Nội dung hội thoại">
-        <header class="chat-heading"><h2 data-conversation-title>Chọn một hội thoại</h2></header>
+        <header class="chat-heading chat-staff-thread-heading">
+            <span class="chat-avatar" data-thread-avatar aria-hidden="true">?</span>
+            <div class="chat-heading-copy"><h2 data-conversation-title>Chọn một hội thoại</h2><p data-conversation-phone>Thông tin khách sẽ hiển thị tại đây.</p></div>
+            <button type="button" class="chat-resolve-button" data-chat-resolve hidden disabled>Đánh dấu đã xử lý</button>
+        </header>
+        <div class="chat-thread-info" data-thread-info hidden><span class="chat-state" data-conversation-state></span><span>Thông tin khách tự cung cấp · Chưa xác minh số điện thoại</span></div>
         <button type="button" class="chat-older" data-chat-older hidden>Xem tin nhắn trước</button>
         <ol class="chat-log" data-chat-log aria-label="Tin nhắn trong hội thoại" aria-live="polite"></ol>
         <p class="chat-error" data-chat-error role="alert" hidden></p>
         <form class="chat-compose" data-chat-form>
             <label class="visually-hidden" for="staff-chat-message">Tin nhắn trả lời khách</label>
-            <textarea id="staff-chat-message" rows="2" maxlength="1000" required disabled
-                      placeholder="Chọn hội thoại để trả lời…" data-chat-input></textarea>
-            <div class="chat-compose-bottom"><span data-chat-count>0/1000</span><button type="submit" data-chat-send disabled>Gửi</button></div>
+            <textarea id="staff-chat-message" rows="2" maxlength="1000" required disabled placeholder="Chọn hội thoại để trả lời…" data-chat-input></textarea>
+            <div class="chat-compose-bottom"><span data-chat-count>0/1000</span><button type="submit" data-chat-send disabled>Gửi trả lời <span aria-hidden="true">↗</span></button></div>
+            <p class="chat-compose-hint">Enter để gửi · Shift+Enter để xuống dòng. Tin được lưu để khách xem khi quay lại.</p>
         </form>
     </section>
 </div>

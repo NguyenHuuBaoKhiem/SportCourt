@@ -51,6 +51,15 @@ async Task<Guid> Session(HttpClient http)
     conversationIds.Add(id); return id;
 }
 
+async Task<HttpResponseMessage> Contact(HttpClient http, string name, string phone, bool csrf = true)
+{
+    var page = await http.GetStringAsync("/");
+    var token = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+    var values = new Dictionary<string, string> { ["Name"] = name, ["Phone"] = phone };
+    if (csrf) values["__RequestVerificationToken"] = token;
+    return await http.PostAsync("/SupportChat/Start", new FormUrlEncodedContent(values));
+}
+
 var staffId = 0;
 var (guest, guestCookies) = Client();
 var (other, otherCookies) = Client();
@@ -99,15 +108,34 @@ try
     await Reject(() => guestWire.InvokeAsync("WatchInbox"), "guest cannot subscribe to the staff group");
     await Reject(() => guestWire.InvokeAsync("WatchConversation", otherId), "guest cannot join another conversation");
 
+    await Reject(() => guestWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Chưa đăng ký"),
+        "hub requires a registered contact before sending");
+    Check((await Contact(guest, "Nguyễn Minh Anh", "0912345678", false)).StatusCode == HttpStatusCode.BadRequest,
+        "contact endpoint rejects missing antiforgery token");
+    foreach (var invalid in new[] { ("A1", "0912345678"), ("Nguyễn Minh Anh", "0000000000"), ("Nguyễn Minh Anh", "abc0912345678"), ("  ", "0912345678"), (new string('a', 121), "0912345678") })
+        Check((await Contact(guest, invalid.Item1, invalid.Item2)).StatusCode == HttpStatusCode.BadRequest,
+            "server rejects invalid contact input");
+    Check((await Contact(guest, "  Nguyễn   Minh Anh  ", "+84 912 345 678")).IsSuccessStatusCode,
+        "valid contact accepts international Vietnam phone format");
+    var profile = await GetJson(guest, "/SupportChat/Session");
+    Check(profile.GetProperty("name").GetString() == "Nguyễn Minh Anh" && profile.GetProperty("phone").GetString() == "0912345678",
+        "contact name and phone are normalized and persisted");
+    Check((await Contact(other, "Trần Gia Bảo", "0912345678")).IsSuccessStatusCode,
+        "same phone on another browser creates an independent contact");
+    await using (var db = OpenDb())
+        Check(await db.ChatConversations.CountAsync(c => (c.Id == id || c.Id == otherId) && c.GuestPhone == "0912345678") == 2,
+            "phone is not an ownership credential or a unique conversation key");
+    await Reject(() => guestWire.InvokeAsync("SetResolved", id, true), "guest cannot resolve staff conversations");
+
     var requestId = Guid.NewGuid();
     var sent = await guestWire.InvokeAsync("SendGuestMessage", requestId, "Xin hỗ trợ đặt sân " + tag);
     var message = JsonSerializer.Deserialize<ChatMessageDto>(sent, json)!;
-    Check(!message.FromStaff && message.ConversationId == id, "guest sends into own conversation");
+    Check(!message.FromStaff && message.ConversationId == id && message.SenderName == "Nguyễn Minh Anh", "guest sends into own conversation");
     var inboxEvent = await staffWire.EventAsync("InboxChanged");
     Check(inboxEvent is not null, "staff receives a realtime inbox notification");
     Check(await otherWire.EventAsync("MessageReceived", TimeSpan.FromMilliseconds(200)) is null, "other guest receives no message");
     var inbox = JsonSerializer.Deserialize<ChatInbox>(await GetJson(staff, "/SupportChat/Inbox"), json)!;
-    Check(inbox.Conversations.Single(c => c.Id == id).UnreadCount == 1, "staff inbox counts unread guest messages");
+    Check(inbox.Conversations.Single(c => c.Id == id).UnreadCount == 1 && inbox.Conversations.Single(c => c.Id == id).Name == "Nguyễn Minh Anh" && inbox.Conversations.Single(c => c.Id == id).Phone == "0912345678", "staff inbox counts unread guest messages");
 
     await staffWire.InvokeAsync("WatchConversation", id);
     var reply = JsonSerializer.Deserialize<ChatMessageDto>(
@@ -143,12 +171,60 @@ try
     Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("unreadCount").GetInt32() == 1,
         "customer unread count includes staff reply");
     await guestWire.InvokeAsync("ReadMine", history.Messages.Max(row => row.Id));
+    Check(await secondGuestWire.EventAsync("GuestReadChanged") is not null,
+        "guest read receipt synchronizes other tabs of the same customer session");
+    Check(await otherWire.EventAsync("GuestReadChanged", TimeSpan.FromMilliseconds(200)) is null,
+        "read state events stay isolated from other customers");
     Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("unreadCount").GetInt32() == 0,
         "customer read tracking clears unread badge");
     await staffWire.InvokeAsync("ReadConversation", id, history.Messages.Max(row => row.Id));
     await staffWire.InvokeAsync("ReadConversation", id, 0);
     inbox = JsonSerializer.Deserialize<ChatInbox>(await GetJson(staff, "/SupportChat/Inbox"), json)!;
     Check(inbox.Conversations.Single(c => c.Id == id).UnreadCount == 0, "read tracking stays monotonic");
+
+    Check((await GetJson(staff, "/SupportChat/Inbox?search=0912345678")).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == id), "staff can search contacts by phone");
+    Check((await GetJson(staff, "/SupportChat/Inbox?search=" + Uri.EscapeDataString("+84 912 345"))).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == id), "staff search accepts formatted international phone numbers");
+    Check(!(await GetJson(staff, "/SupportChat/Inbox?search=0912345678")).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == otherId), "empty contact does not clutter the staff inbox");
+    Check((await staff.GetAsync("/SupportChat/Inbox?state=invalid")).StatusCode == HttpStatusCode.BadRequest,
+        "inbox rejects unknown filters");
+    Check((await Contact(guest, "Nguyễn Minh An", "0987654321")).IsSuccessStatusCode,
+        "customer can correct own contact details");
+    var unchangedHistory = JsonSerializer.Deserialize<ChatHistory>(await GetJson(guest, "/SupportChat/Mine"), json)!;
+    Check(unchangedHistory.Messages.Single(m => m.Id == message.Id).SenderName == "Nguyễn Minh Anh",
+        "contact edits preserve the sender snapshot on old messages");
+    await staffWire.InvokeAsync("SetResolved", id, true);
+    Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
+        "staff can resolve a conversation and customer sees its state");
+    Check((await GetJson(staff, "/SupportChat/Inbox?state=resolved")).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == id), "resolved inbox filter includes completed support requests");
+    await Reject(() => staffWire.InvokeAsync("SendStaffMessage", id, Guid.NewGuid(), "Chưa mở lại"),
+        "staff must reopen a resolved conversation before replying");
+    await guestWire.InvokeAsync("SendGuestMessage", requestId, "Xin hỗ trợ đặt sân " + tag);
+    Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
+        "retry of an old message does not reopen a resolved request");
+    await staffWire.InvokeAsync("SetResolved", id, false);
+    Check(!(await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
+        "staff can explicitly reopen a request");
+    await staffWire.InvokeAsync("SetResolved", id, true);
+    await guestWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Tôi có câu hỏi mới");
+    Check(!(await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
+        "new customer message automatically reopens the request");
+    Check((await GetJson(staff, "/SupportChat/Inbox?state=waiting")).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == id), "waiting filter tracks the latest unanswered customer message");
+    await using (var db = OpenDb())
+    {
+        var failed = false;
+        try { await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ChatConversations SET GuestPhone = 'invalid' WHERE Id = {id}"); }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { failed = true; }
+        Check(failed, "database constraint rejects malformed stored phone numbers");
+        failed = false;
+        try { await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ChatConversations SET ResolvedAt = SYSDATETIMEOFFSET(), ResolvedByStaffUserId = NULL WHERE Id = {id}"); }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { failed = true; }
+        Check(failed, "database requires the staff identity when a request is resolved");
+    }
 
     await using (var db = OpenDb())
     {
@@ -162,7 +238,7 @@ try
     var latest = JsonSerializer.Deserialize<ChatHistory>(await GetJson(guest, "/SupportChat/Mine"), json)!;
     var older = JsonSerializer.Deserialize<ChatHistory>(
         await GetJson(guest, "/SupportChat/Mine?beforeId=" + latest.Messages[0].Id), json)!;
-    Check(latest.Messages.Count == 50 && latest.HasOlder && older.Messages.Count == 6 && !older.HasOlder,
+    Check(latest.Messages.Count == 50 && latest.HasOlder && older.Messages.Count == 7 && !older.HasOlder,
         "history loads older messages without truncating saved conversation");
     Check(!latest.Messages.Select(row => row.Id).Intersect(older.Messages.Select(row => row.Id)).Any(),
         "history pages have no overlapping messages");
@@ -170,11 +246,34 @@ try
     using (flood)
     {
         await Session(flood);
+        Check((await Contact(flood, "Khách Thử", "0934567890")).IsSuccessStatusCode, "flood check has a valid registered contact");
         await using var floodWire = await ChatWire.ConnectAsync(flood, floodCookies, baseUri);
         for (var index = 0; index < 12; index++)
             await floodWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Tin thử " + index);
         await Reject(() => floodWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Tin thử quá giới hạn"),
             "message flood limiter rejects excessive sends");
+    }
+    var (legacy, legacyCookies) = Client();
+    using (legacy)
+    {
+        var legacyId = await Session(legacy);
+        await using (var db = OpenDb())
+        {
+            db.ChatConversations.Add(new ChatConversation { Id = legacyId, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+            db.ChatMessages.Add(new ChatMessage { ConversationId = legacyId, ClientMessageId = Guid.NewGuid(), SenderName = "Khách cũ", Content = "Lịch sử trước migration", SentAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        await using var wire = await ChatWire.ConnectAsync(legacy, legacyCookies, baseUri);
+        await Reject(() => wire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Chưa bổ sung thông tin"),
+            "legacy anonymous conversation requires contact before its next send");
+        Check((await Contact(legacy, "Lê Hoàng Minh", "0912345678")).IsSuccessStatusCode,
+            "legacy conversation can add contact without losing its ID");
+        var saved = JsonSerializer.Deserialize<ChatHistory>(await GetJson(legacy, "/SupportChat/Mine"), json)!;
+        Check(saved.Messages.Count == 1 && saved.Messages[0].Content == "Lịch sử trước migration",
+            "adding contact preserves all legacy messages");
+        var sentAgain = await wire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Thông tin đã đầy đủ");
+        Check(sentAgain.GetProperty("senderName").GetString() == "Lê Hoàng Minh",
+            "legacy guest can continue under its supplied name");
     }
     var (tampered, tamperedCookies) = Client();
     using (tampered)
@@ -182,11 +281,15 @@ try
         tamperedCookies.Add(baseUri, new Cookie(".SportCourt.Chat", id.ToString("N"), "/"));
         Check((await tampered.GetAsync("/SupportChat/Mine")).StatusCode == HttpStatusCode.BadRequest,
             "forged cookie cannot read a conversation");
+        Check((await Contact(tampered, "Khách Giả", "0912345678")).StatusCode == HttpStatusCode.BadRequest,
+            "forged cookie cannot overwrite another contact");
     }
     await using (var db = OpenDb())
         await db.StaffUsers.Where(user => user.Id == staffId).ExecuteUpdateAsync(set => set.SetProperty(user => user.IsActive, false));
     await Reject(() => staffWire.InvokeAsync("SendStaffMessage", id, Guid.NewGuid(), "Bị vô hiệu hóa"),
         "disabled staff account cannot send on an already-open connection");
+    await Reject(() => staffWire.InvokeAsync("SetResolved", id, true),
+        "disabled staff cannot change a conversation status");
     Console.WriteLine($"{checks} chat checks passed.");
 }
 finally

@@ -44,6 +44,13 @@ public sealed class SupportChatHub(ChatSession session, ChatService chat) : Hub
         return await chat.SendAsync(conversationId, clientMessageId, content, staff, Context.ConnectionAborted);
     }
 
+    [Authorize]
+    public async Task SetResolved(Guid conversationId, bool resolved)
+    {
+        var staff = await chat.RequireStaffAsync(Context.User, Context.ConnectionAborted);
+        await chat.SetResolvedAsync(conversationId, resolved, staff, Context.ConnectionAborted);
+    }
+
     public Task ReadMine(int lastMessageId)
         => chat.MarkReadAsync(GuestId(), lastMessageId, false, Context.ConnectionAborted);
 

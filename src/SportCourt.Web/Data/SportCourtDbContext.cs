@@ -124,8 +124,17 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
 
         modelBuilder.Entity<ChatConversation>(e =>
         {
-            e.ToTable("ChatConversations", "dbo");
+            e.ToTable("ChatConversations", "dbo", table =>
+            {
+                table.HasCheckConstraint("CK_ChatConversations_Contact", "([GuestName] IS NULL AND [GuestPhone] IS NULL) OR ([GuestName] IS NOT NULL AND [GuestPhone] IS NOT NULL AND LEN([GuestName]) >= 2 AND LEN([GuestPhone]) BETWEEN 10 AND 11 AND [GuestPhone] NOT LIKE '%[^0-9]%')");
+                table.HasCheckConstraint("CK_ChatConversations_Resolution", "([ResolvedAt] IS NULL AND [ResolvedByStaffUserId] IS NULL) OR ([ResolvedAt] IS NOT NULL AND [ResolvedByStaffUserId] IS NOT NULL)");
+            });
             e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.GuestName).HasMaxLength(120);
+            e.Property(x => x.GuestPhone).HasMaxLength(11);
+            e.Property(x => x.ResolvedAt).HasPrecision(3);
+            e.HasIndex(x => x.GuestPhone);
+            e.HasOne<StaffUser>().WithMany().HasForeignKey(x => x.ResolvedByStaffUserId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.CreatedAt).HasPrecision(3);
             e.Property(x => x.UpdatedAt).HasPrecision(3);
             e.HasIndex(x => x.UpdatedAt);
