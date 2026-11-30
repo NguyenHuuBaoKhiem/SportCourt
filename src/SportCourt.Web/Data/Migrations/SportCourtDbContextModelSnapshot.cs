@@ -123,7 +123,7 @@ namespace SportCourt.Web.Data.Migrations
 
                     b.ToTable("ChatConversations", "dbo", t =>
                         {
-                            t.HasCheckConstraint("CK_ChatConversations_Contact", "([GuestName] IS NULL AND [GuestPhone] IS NULL) OR ([GuestName] IS NOT NULL AND [GuestPhone] IS NOT NULL AND LEN([GuestName]) >= 2 AND LEN([GuestPhone]) BETWEEN 10 AND 11 AND [GuestPhone] NOT LIKE '%[^0-9]%')");
+                            t.HasCheckConstraint("CK_ChatConversations_Contact", "([GuestName] IS NULL AND [GuestPhone] IS NULL) OR ([GuestName] IS NOT NULL AND [GuestPhone] IS NOT NULL AND LEN([GuestName]) >= 2 AND LEN([GuestPhone]) = 10 AND [GuestPhone] LIKE '0[35789]%' AND [GuestPhone] NOT LIKE '%[^0-9]%')");
 
                             t.HasCheckConstraint("CK_ChatConversations_Resolution", "([ResolvedAt] IS NULL AND [ResolvedByStaffUserId] IS NULL) OR ([ResolvedAt] IS NOT NULL AND [ResolvedByStaffUserId] IS NOT NULL)");
                         });

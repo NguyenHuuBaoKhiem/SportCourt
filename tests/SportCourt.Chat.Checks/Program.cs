@@ -119,8 +119,13 @@ try
     foreach (var invalid in new[] { ("A1", "0912345678"), ("Nguyễn Minh Anh", "0000000000"), ("Nguyễn Minh Anh", "abc0912345678"), ("  ", "0912345678"), (new string('a', 121), "0912345678") })
         Check((await Contact(guest, invalid.Item1, invalid.Item2)).StatusCode == HttpStatusCode.BadRequest,
             "server rejects invalid contact input");
-    Check((await Contact(guest, "  Nguyễn   Minh Anh  ", "+84 912 345 678")).IsSuccessStatusCode,
-        "valid contact accepts international Vietnam phone format");
+    foreach (var invalidPhone in new[] { "091234567", "09123456789", "035612367812381237812738", "+84912345678", "84912345678", "0912 345 678", "0912-345-678", "0212345678", "02412345678", "0112345678", "1234567890", "０９１２３４５６７８", "0912345678\n", " 0912345678 " })
+        Check((await Contact(guest, "Nguyễn Minh Anh", invalidPhone)).StatusCode == HttpStatusCode.BadRequest,
+            "server rejects non-domestic, formatted or non-ten-digit phone: " + invalidPhone.Replace("\n", "\\n"));
+    foreach (var validPhone in new[] { "0356123678", "0521234567", "0761234567", "0871234567", "0987654321" })
+        Check(ChatService.IsValidContactPhone(validPhone), "domestic mobile prefix accepted: " + validPhone[..3]);
+    Check((await Contact(guest, "  Nguyễn   Minh Anh  ", "0912345678")).IsSuccessStatusCode,
+        "valid contact accepts a domestic ten-digit mobile phone");
     var profile = await GetJson(guest, "/SupportChat/Session");
     Check(profile.GetProperty("name").GetString() == "Nguyễn Minh Anh" && profile.GetProperty("phone").GetString() == "0912345678",
         "contact name and phone are normalized and persisted");
@@ -224,6 +229,10 @@ try
         try { await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ChatConversations SET GuestPhone = 'invalid' WHERE Id = {id}"); }
         catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { failed = true; }
         Check(failed, "database constraint rejects malformed stored phone numbers");
+        failed = false;
+        try { await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ChatConversations SET GuestPhone = '09123456789' WHERE Id = {id}"); }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { failed = true; }
+        Check(failed, "database constraint rejects eleven-digit chat phones");
         failed = false;
         try { await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ChatConversations SET ResolvedAt = SYSDATETIMEOFFSET(), ResolvedByStaffUserId = NULL WHERE Id = {id}"); }
         catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { failed = true; }

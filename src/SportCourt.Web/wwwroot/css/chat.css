@@ -29,6 +29,7 @@
 .chat-contact-form > p { font-size: 13px; color: var(--chat-muted); line-height: 1.65; margin: 0 0 20px; }
 .chat-contact-form label { display: block; margin: 17px 0 8px; font-size: 12px; font-weight: 600; }
 .chat-contact-form input { display: block; width: 100%; background: #24211d; color: var(--chat-text); border: 1px solid #4b443b; border-radius: 10px; padding: 12px 13px; font: inherit; }
+.chat-phone-help { display: block; margin-top: 7px; font-size: 10px; line-height: 1.6; color: var(--chat-muted); }
 .chat-contact-form input::placeholder { color: #b1a89c; }
 .chat-primary { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; padding: 13px 16px; border-radius: 10px; background: var(--chat-accent); color: #23180e; font-weight: 650 !important; margin-top: 23px; }
 .chat-primary:disabled { opacity: .55; cursor: wait; }

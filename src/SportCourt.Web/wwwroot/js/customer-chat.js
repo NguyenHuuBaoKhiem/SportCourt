@@ -7,6 +7,8 @@
     const form = q('[data-chat-form]'), input = q('[data-chat-input]'), send = q('[data-chat-send]');
     const contact = q('[data-chat-contact]'), name = q('[data-contact-name]'), phone = q('[data-contact-phone]');
     const contactError = q('[data-contact-error]'), contactSubmit = q('[data-contact-submit]'), cancel = q('[data-contact-cancel]');
+    const phoneError = q('[data-phone-error]');
+    let lastPhoneValue = '';
     const thread = q('[data-customer-thread]'), resolved = q('[data-chat-resolved]');
     const transcript = new api.Transcript(q('[data-chat-log]'), false);
     let client = null, starting = null, connected = false, sending = false, pending = null, current = null;
@@ -41,7 +43,7 @@
     }
     function showContact(value) {
         editing = value; contact.hidden = !value; thread.hidden = value; cancel.hidden = !hasContact();
-        if (value) { name.value = current?.name ?? ''; phone.value = current?.phone ?? ''; }
+        if (value) { name.value = current?.name ?? ''; phone.value = current?.phone ?? ''; lastPhoneValue = phone.value; }
         layout();
     }
     function applySession(state) {
@@ -121,14 +123,57 @@
     q('[data-edit-contact]').addEventListener('click', () => { showContact(true); contactError.hidden = true; name.focus(); });
     cancel.addEventListener('click', () => { showContact(false); input.focus(); markRead(); });
     name.addEventListener('input', () => name.setCustomValidity(''));
-    phone.addEventListener('input', () => phone.setCustomValidity(''));
+    function phoneMessage(value) {
+        if (!value) return 'Vui lòng nhập số điện thoại.';
+        if (!/^[0-9]+$/.test(value)) return 'Chỉ được nhập chữ số từ 0 đến 9.';
+        if (value.length !== 10) return 'Số điện thoại phải gồm đúng 10 chữ số.';
+        return /^0[35789][0-9]{8}$/.test(value) ? '' : 'Số di động Việt Nam phải bắt đầu bằng 03, 05, 07, 08 hoặc 09.';
+    }
+    function showPhoneError(message) {
+        phoneError.textContent = message; phoneError.hidden = !message;
+    }
+    function allowPhoneInsertion(text) {
+        const start = phone.selectionStart ?? phone.value.length, end = phone.selectionEnd ?? start;
+        const value = phone.value.slice(0, start) + text + phone.value.slice(end);
+        if (!/^[0-9]*$/.test(text)) { showPhoneError('Chỉ nhập chữ số, không dùng +84, khoảng trắng hoặc dấu phân cách.'); return false; }
+        if (value.length > 10) { showPhoneError('Chỉ được nhập tối đa 10 chữ số. Nội dung vừa nhập chưa được thêm.'); return false; }
+        return true;
+    }
+    phone.addEventListener('beforeinput', event => {
+        if (event.inputType === 'insertText' && event.data && !allowPhoneInsertion(event.data)) event.preventDefault();
+    });
+    phone.addEventListener('paste', event => {
+        const text = event.clipboardData?.getData('text');
+        if (text != null && !allowPhoneInsertion(text)) event.preventDefault();
+    });
+    phone.addEventListener('drop', event => {
+        const text = event.dataTransfer?.getData('text');
+        if (text != null && !allowPhoneInsertion(text)) event.preventDefault();
+    });
+    phone.addEventListener('input', () => {
+        phone.setCustomValidity('');
+        if (!/^[0-9]{0,10}$/.test(phone.value)) {
+            phone.value = lastPhoneValue; showPhoneError('Chỉ nhập tối đa 10 chữ số; nội dung không hợp lệ chưa được thêm.');
+            return;
+        }
+        lastPhoneValue = phone.value;
+        const wrongPrefix = phone.value.length >= 2 && !/^0[35789]/.test(phone.value);
+        const message = wrongPrefix ? 'Số di động Việt Nam phải bắt đầu bằng 03, 05, 07, 08 hoặc 09.' : '';
+        phone.setCustomValidity(message); showPhoneError(message);
+    });
+    phone.addEventListener('invalid', () => {
+        const message = phoneMessage(phone.value); phone.setCustomValidity(message); showPhoneError(message);
+    });
+    phone.addEventListener('blur', () => {
+        if (phone.value) { const message = phoneMessage(phone.value); phone.setCustomValidity(message); showPhoneError(message); }
+    });
     contact.addEventListener('submit', async event => {
         event.preventDefault();
         const cleanName = name.value.trim().normalize('NFC').replace(/\s+/g, ' ');
-        let cleanPhone = phone.value.trim().replace(/[ ().-]/g, '');
-        if (/^\+?84/.test(cleanPhone)) cleanPhone = '0' + cleanPhone.replace(/^\+?84/, '');
+        const cleanPhone = phone.value;
         name.setCustomValidity(cleanName.length >= 2 && cleanName.length <= 120 && /^\p{L}[\p{L}\p{M} .'-]*$/u.test(cleanName) ? '' : 'Họ tên cần từ 2–120 ký tự, không chứa số hoặc ký tự đặc biệt.');
-        phone.setCustomValidity(/^(?:0[35789][0-9]{8}|02[0-9]{8,9})$/.test(cleanPhone) ? '' : 'Vui lòng nhập số điện thoại Việt Nam hợp lệ.');
+        const phoneIssue = phoneMessage(cleanPhone);
+        phone.setCustomValidity(phoneIssue); showPhoneError(phoneIssue);
         if (!contact.reportValidity()) return;
         contactSubmit.disabled = true; contactError.hidden = true;
         try {

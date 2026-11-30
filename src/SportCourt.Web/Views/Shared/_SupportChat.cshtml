@@ -25,7 +25,9 @@
             <label for="chat-contact-name">Họ và tên</label>
             <input id="chat-contact-name" name="Name" autocomplete="name" minlength="2" maxlength="120" required placeholder="Ví dụ: Nguyễn Minh Anh" data-contact-name />
             <label for="chat-contact-phone">Số điện thoại</label>
-            <input id="chat-contact-phone" name="Phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ví dụ: 0912 345 678" data-contact-phone />
+            <input id="chat-contact-phone" name="Phone" type="tel" inputmode="numeric" autocomplete="tel-national" minlength="10" maxlength="10" pattern="0[35789][0-9]{8}" aria-describedby="chat-phone-help chat-phone-error" required placeholder="Ví dụ: 0912345678" data-contact-phone />
+            <span id="chat-phone-help" class="chat-phone-help">10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.</span>
+            <p id="chat-phone-error" class="chat-error" data-phone-error role="alert" hidden></p>
             <p class="chat-error" data-contact-error role="alert" hidden></p>
             <button type="submit" class="chat-primary" data-contact-submit>Bắt đầu chat <span aria-hidden="true">→</span></button>
             <button type="button" class="chat-text-button" data-contact-cancel hidden>Quay lại hội thoại</button>

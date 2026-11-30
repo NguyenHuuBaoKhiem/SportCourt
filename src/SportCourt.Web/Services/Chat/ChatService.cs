@@ -53,15 +53,13 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
         var normalizedName = Regex.Replace(name.Trim().Normalize(NormalizationForm.FormC), @"\s+", " ");
         if (!BookingService.IsValidCustomerName(normalizedName))
             throw new HubException("Họ tên cần từ 2 đến 120 ký tự, không chứa số hoặc ký tự đặc biệt.");
-        var raw = phone?.Trim() ?? "";
-        if (raw.Length > 32 || !Regex.IsMatch(raw, @"^\+?[0-9 ().-]+$"))
-            throw new HubException("Vui lòng nhập số điện thoại Việt Nam hợp lệ.");
-        var normalizedPhone = BookingService.NormalizePhone(raw);
-        if (normalizedPhone.StartsWith("84", StringComparison.Ordinal)) normalizedPhone = "0" + normalizedPhone[2..];
-        if (!BookingService.IsValidVietnamPhone(normalizedPhone))
-            throw new HubException("Vui lòng nhập số điện thoại Việt Nam hợp lệ.");
-        return (normalizedName, normalizedPhone);
+        if (!IsValidContactPhone(phone))
+            throw new HubException("Số điện thoại phải gồm đúng 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.");
+        return (normalizedName, phone!);
     }
+
+    public static bool IsValidContactPhone(string? phone) => phone is { Length: 10 } &&
+        Regex.IsMatch(phone, @"\A0[35789][0-9]{8}\z");
 
     public async Task<ChatSessionState> SaveContactAsync(Guid id, ChatContactInput input, CancellationToken ct)
     {
@@ -177,7 +175,7 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var conversation = await LockedConversationAsync(conversationId, ct)
             ?? throw new HubException("Vui lòng nhập họ tên và số điện thoại trước khi chat.");
-        if (staff is null && (conversation.GuestName is null || conversation.GuestPhone is null))
+        if (staff is null && (conversation.GuestName is null || !IsValidContactPhone(conversation.GuestPhone)))
             throw new HubException("Vui lòng nhập họ tên và số điện thoại trước khi chat.");
         var previous = await db.ChatMessages.AsNoTracking()
             .SingleOrDefaultAsync(message => message.ConversationId == conversationId && message.ClientMessageId == clientMessageId, ct);
