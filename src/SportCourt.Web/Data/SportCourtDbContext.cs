@@ -15,6 +15,8 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
     public DbSet<CourtOpeningHour> CourtOpeningHours => Set<CourtOpeningHour>();
     public DbSet<CourtImage> CourtImages => Set<CourtImage>();
     public DbSet<VnpayPaymentAttempt> VnpayPaymentAttempts => Set<VnpayPaymentAttempt>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +120,26 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
             e.HasIndex(x => x.PaymentId).IsUnique().HasFilter("[PaymentId] IS NOT NULL");
             e.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<ChatConversation>(e =>
+        {
+            e.ToTable("ChatConversations", "dbo");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CreatedAt).HasPrecision(3);
+            e.Property(x => x.UpdatedAt).HasPrecision(3);
+            e.HasIndex(x => x.UpdatedAt);
+        });
+        modelBuilder.Entity<ChatMessage>(e =>
+        {
+            e.ToTable("ChatMessages", "dbo");
+            e.Property(x => x.Content).HasMaxLength(1000);
+            e.Property(x => x.SenderName).HasMaxLength(120);
+            e.Property(x => x.SentAt).HasPrecision(3);
+            e.HasOne<ChatConversation>().WithMany().HasForeignKey(x => x.ConversationId);
+            e.HasOne<StaffUser>().WithMany().HasForeignKey(x => x.StaffUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x => new { x.ConversationId, x.ClientMessageId }).IsUnique();
+            e.HasIndex(x => new { x.ConversationId, x.Id });
         });
 
         modelBuilder.Entity<Sport>().HasData(

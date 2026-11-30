@@ -22,6 +22,18 @@ Chạy web với profile `http` hoặc `https` trong môi trường Development.
 
 Mở [trang đăng nhập nhân viên](http://localhost:5272/StaffAuth/Login). Khi đi từ một trang quản trị, đăng nhập thành công sẽ đưa bạn về trang đó. Đăng nhập trực tiếp sẽ mở [trang Tổng quan](http://localhost:5272/AdminHome).
 
+## Chat với nhân viên
+
+Khách bấm **Chat với nhân viên** ở góc dưới trang khách. Nhân viên đăng nhập rồi vào **Tin nhắn** tại `/SupportChat` để chọn hội thoại và trả lời. Tin nhắn truyền qua SignalR, lưu trong SQL Server và có huy hiệu chưa đọc. Khi nhân viên chưa mở web, tin khách vẫn được lưu để trả lời sau; trạng thái “Đã kết nối” chỉ nói về kết nối tới máy chủ.
+
+Sau khi lấy code có chat, chạy lại lệnh migration ở phần Bắt đầu. Migration `AddSupportChat` thêm `ChatConversations` và `ChatMessages`, nâng tổng số lên 12 bảng nghiệp vụ. Không cần khóa API hoặc dịch vụ chat trả phí. SignalR dùng thư viện đã có trong dự án.
+
+Khách không cần tài khoản; trình duyệt giữ cookie HttpOnly được bảo vệ trong 30 ngày. Dùng lại cùng trình duyệt/cookie để mở lịch sử. Xóa cookie hoặc đổi trình duyệt sẽ tạo hội thoại khác; lịch sử cũ vẫn lưu ở phía nhân viên. Không gửi mật khẩu, thông tin thẻ hoặc khóa bí mật qua chat.
+
+Mỗi tin tối đa 1.000 ký tự, Enter để gửi, Shift+Enter để xuống dòng. Kết nối tự thử lại khi mạng gián đoạn; có thể tải các tin cũ theo từng trang. Huy hiệu phía nhân viên dùng trạng thái đã đọc chung cho hộp thư của các nhân viên.
+
+Kiểm thử chat: build bộ kiểm tra trước khi bật web (`dotnet build tests/SportCourt.Chat.Checks/SportCourt.Chat.Checks.csproj -c Release`), chạy web Development trên `http://127.0.0.1:5274`, đặt `SPORTCOURT_TEST_CONNECTION` cục bộ trỏ tới database SportCourtManager tại `127.0.0.1,14333`, rồi chạy `dotnet run --no-build --project tests/SportCourt.Chat.Checks/SportCourt.Chat.Checks.csproj -c Release -- http://127.0.0.1:5274`. Bộ kiểm tra tạo tài khoản/hội thoại riêng và tự dọn các dữ liệu đó; không đưa chuỗi kết nối vào Git.
+
 ## Thanh toán cọc
 
 Dự án dùng **VNPay Sandbox** để thử thanh toán cọc. Migration `AddVnpayDeposit` bổ sung bảng theo dõi giao dịch. Trang `/Payments`, ReturnUrl và IPN đã được triển khai; một giao dịch Sandbox thật đã được IPN xác nhận và ghi đúng một khoản cọc. QueryDR đã có mã dự phòng nhưng **chưa xác nhận hoạt động trên Sandbox** vì VNPay đang trả mã `99` cho yêu cầu thử. Trước khi deploy, dùng **ngrok Free** cung cấp URL HTTPS công khai cho callback đến web chạy cục bộ. Xem luồng, cách cấu hình và quy tắc giữ bí mật tại [database/README.md](database/README.md#kế-hoạch-thanh-toán-cọc-bằng-vnpay-sandbox).

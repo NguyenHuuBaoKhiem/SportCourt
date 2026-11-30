@@ -10,6 +10,7 @@
         (Group: "Vận hành", Key: "CourtBlocks", Controller: "CourtBlocks", Label: "Khóa giờ sân", Icon: "calendar-x"),
         (Group: "Vận hành", Key: "AdminBookings", Controller: "AdminBookings", Label: "Đơn đặt sân", Icon: "clipboard-text"),
         (Group: "Vận hành", Key: "Customers", Controller: "Customers", Label: "Khách hàng", Icon: "user"),
+        (Group: "Vận hành", Key: "SupportChat", Controller: "SupportChat", Label: "Tin nhắn", Icon: "chat-circle"),
         (Group: "Tài chính", Key: "Payments", Controller: "AdminBookings", Label: "Thu tiền", Icon: "wallet"),
         (Group: "Tài chính", Key: "Reports", Controller: "Reports", Label: "Báo cáo", Icon: "chart-bar")
     };
@@ -31,6 +32,7 @@
     <link rel="stylesheet" href="~/lib/inter/inter.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/phosphor-light/icons.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/chat.css" asp-append-version="true" />
 </head>
 <body class="admin">
     <a class="visually-hidden-focusable admin-skip" href="#admin-content">Đến nội dung</a>
@@ -57,8 +59,22 @@
                             {
                                 <a href="@LinkTo(item.Controller, item.Key)" class="admin-nav-link"
                                    title="@item.Label" aria-current="@(item.Key == current ? "page" : null)">
-                                    <i class="ph-light ph-@item.Icon" aria-hidden="true"></i>
+                                    @if (item.Key == "SupportChat")
+                                    {
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <i class="ph-light ph-@item.Icon" aria-hidden="true"></i>
+                                    }
                                     <span class="admin-nav-label">@item.Label</span>
+                                    @if (item.Key == "SupportChat")
+                                    {
+                                        <span class="chat-unread" data-chat-inbox-unread data-inbox-url="@Url.Action("Inbox", "SupportChat")"
+                                              data-hub-url="@Url.Content("~/hubs/support-chat")" hidden></span>
+                                    }
                                 </a>
                             }
                         </div>
@@ -165,6 +181,9 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/admin.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/chat-common.js" asp-append-version="true" defer></script>
+    <script src="~/js/chat-inbox-badge.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
