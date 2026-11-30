@@ -43,7 +43,7 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
         var row = await db.ChatConversations.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
         var unread = row is null ? 0 : await db.ChatMessages.CountAsync(m => m.ConversationId == id &&
             m.StaffUserId != null && m.Id > row.GuestReadMessageId, ct);
-        return new(id, unread, row?.GuestName, row?.GuestPhone, row?.ResolvedAt is not null);
+        return new(id, unread, row?.GuestName, row?.GuestPhone);
     }
 
     public static (string Name, string Phone) ValidateContact(string? name, string? phone)
@@ -144,14 +144,15 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
         conversation.ResolvedByStaffUserId = resolved ? staff.Id : null;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        await NotifyChangedAsync(id);
+        await NotifyChangedAsync(id, staffOnly: true);
     }
 
-    private async Task NotifyChangedAsync(Guid id)
+    private async Task NotifyChangedAsync(Guid id, bool staffOnly = false)
     {
         try
         {
-            await hub.Clients.Group(SupportChatHub.ConversationGroup(id)).SendAsync("ConversationChanged", id);
+            await hub.Clients.Group(staffOnly ? SupportChatHub.StaffGroup : SupportChatHub.ConversationGroup(id))
+                .SendAsync("ConversationChanged", id);
             await hub.Clients.Group(SupportChatHub.StaffGroup).SendAsync("InboxChanged", id);
         }
         catch (Exception error) { logger.LogWarning(error, "Chat state saved but notification failed for {ConversationId}", id); }
@@ -185,8 +186,6 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
                 throw new HubException("Mã gửi tin đã được sử dụng. Vui lòng gửi lại.");
             return ToDto(previous);
         }
-        if (staff is not null && conversation.ResolvedAt is not null)
-            throw new HubException("Hội thoại đã được xử lý. Hãy mở lại trước khi trả lời.");
         if (!limiter.Allow(staff is null ? $"guest:{conversationId}" : $"staff:{staff.Id}"))
             throw new HubException("Bạn gửi quá nhanh. Vui lòng đợi vài giây rồi thử lại.");
         var message = new ChatMessage
@@ -197,8 +196,7 @@ public sealed class ChatService(SportCourtDbContext db, IHubContext<SupportChatH
         };
         db.ChatMessages.Add(message);
         conversation.UpdatedAt = message.SentAt;
-        // A new customer question reopens the same conversation; previous messages remain unchanged.
-        if (staff is null) { conversation.ResolvedAt = null; conversation.ResolvedByStaffUserId = null; }
+        // The internal staff label is independent of sending, receiving and unread tracking.
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         var dto = ToDto(message);

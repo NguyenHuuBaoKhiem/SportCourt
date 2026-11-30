@@ -204,25 +204,41 @@ try
     var unchangedHistory = JsonSerializer.Deserialize<ChatHistory>(await GetJson(guest, "/SupportChat/Mine"), json)!;
     Check(unchangedHistory.Messages.Single(m => m.Id == message.Id).SenderName == "Nguyễn Minh Anh",
         "contact edits preserve the sender snapshot on old messages");
+    // Discard profile-change events before checking that labels stay staff-only.
+    while (await guestWire.EventAsync("ConversationChanged", TimeSpan.FromMilliseconds(100)) is not null) { }
     await staffWire.InvokeAsync("SetResolved", id, true);
-    Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
-        "staff can resolve a conversation and customer sees its state");
+    Check((await GetJson(staff, "/SupportChat/Details?conversationId=" + id)).GetProperty("status").GetString() == "resolved",
+        "staff can apply the internal resolved label");
+    Check(!(await GetJson(guest, "/SupportChat/Session")).TryGetProperty("isResolved", out _),
+        "guest session does not expose the internal staff label");
+    Check(!(await guest.GetStringAsync("/")).Contains("data-chat-resolved"),
+        "public widget does not render an internal-label banner");
+    Check(await guestWire.EventAsync("ConversationChanged", TimeSpan.FromMilliseconds(200)) is null,
+        "internal label changes are not broadcast to the customer");
     Check((await GetJson(staff, "/SupportChat/Inbox?state=resolved")).GetProperty("conversations").EnumerateArray()
-        .Any(c => c.GetProperty("id").GetGuid() == id), "resolved inbox filter includes completed support requests");
-    await Reject(() => staffWire.InvokeAsync("SendStaffMessage", id, Guid.NewGuid(), "Chưa mở lại"),
-        "staff must reopen a resolved conversation before replying");
+        .Any(c => c.GetProperty("id").GetGuid() == id), "resolved filter includes internally labelled requests");
+    var labelledReply = await staffWire.InvokeAsync("SendStaffMessage", id, Guid.NewGuid(), "Vẫn trả lời bình thường khi đã xử lý");
+    Check(labelledReply.GetProperty("fromStaff").GetBoolean(), "staff can send while the resolved label is applied");
+    Check((await GetJson(staff, "/SupportChat/Details?conversationId=" + id)).GetProperty("status").GetString() == "resolved",
+        "staff reply does not change its manual label");
     await guestWire.InvokeAsync("SendGuestMessage", requestId, "Xin hỗ trợ đặt sân " + tag);
-    Check((await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
-        "retry of an old message does not reopen a resolved request");
+    Check((await GetJson(staff, "/SupportChat/Details?conversationId=" + id)).GetProperty("status").GetString() == "resolved",
+        "retrying a message leaves the internal label unchanged");
     await staffWire.InvokeAsync("SetResolved", id, false);
-    Check(!(await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
-        "staff can explicitly reopen a request");
+    Check((await GetJson(staff, "/SupportChat/Details?conversationId=" + id)).GetProperty("status").GetString() != "resolved",
+        "staff can remove its manual label");
     await staffWire.InvokeAsync("SetResolved", id, true);
-    await guestWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Tôi có câu hỏi mới");
-    Check(!(await GetJson(guest, "/SupportChat/Session")).GetProperty("isResolved").GetBoolean(),
-        "new customer message automatically reopens the request");
+    var labelledQuestion = await guestWire.InvokeAsync("SendGuestMessage", Guid.NewGuid(), "Tôi có câu hỏi mới");
+    Check((await GetJson(staff, "/SupportChat/Details?conversationId=" + id)).GetProperty("status").GetString() == "resolved",
+        "new customer message sends normally without changing the manual label");
+    Check((await GetJson(staff, "/SupportChat/Inbox?state=unread")).GetProperty("conversations").EnumerateArray()
+        .Any(c => c.GetProperty("id").GetGuid() == id), "new customer message remains unread even on a labelled request");
+    var labelledHistory = await GetJson(guest, "/SupportChat/Mine");
+    Check(labelledHistory.GetProperty("messages").EnumerateArray().Any(m => m.GetProperty("id").GetInt32() == labelledReply.GetProperty("id").GetInt32()),
+        "customer receives the staff reply from a labelled request in history");
+    await staffWire.InvokeAsync("SetResolved", id, false);
     Check((await GetJson(staff, "/SupportChat/Inbox?state=waiting")).GetProperty("conversations").EnumerateArray()
-        .Any(c => c.GetProperty("id").GetGuid() == id), "waiting filter tracks the latest unanswered customer message");
+        .Any(c => c.GetProperty("id").GetGuid() == id), "removing the label reveals the latest waiting/replied state");
     await using (var db = OpenDb())
     {
         var failed = false;
@@ -251,7 +267,7 @@ try
     var latest = JsonSerializer.Deserialize<ChatHistory>(await GetJson(guest, "/SupportChat/Mine"), json)!;
     var older = JsonSerializer.Deserialize<ChatHistory>(
         await GetJson(guest, "/SupportChat/Mine?beforeId=" + latest.Messages[0].Id), json)!;
-    Check(latest.Messages.Count == 50 && latest.HasOlder && older.Messages.Count == 7 && !older.HasOlder,
+    Check(latest.Messages.Count == 50 && latest.HasOlder && older.Messages.Count == 8 && !older.HasOlder,
         "history loads older messages without truncating saved conversation");
     Check(!latest.Messages.Select(row => row.Id).Intersect(older.Messages.Select(row => row.Id)).Any(),
         "history pages have no overlapping messages");

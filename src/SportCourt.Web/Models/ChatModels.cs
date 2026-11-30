@@ -31,7 +31,7 @@ public sealed record ChatHistory(IReadOnlyList<ChatMessageDto> Messages, bool Ha
 public sealed record ChatConversationDto(Guid Id, string Name, string? Phone, string Preview,
     DateTimeOffset UpdatedAt, int UnreadCount, string Status);
 
-public sealed record ChatSessionState(Guid ConversationId, int UnreadCount, string? Name, string? Phone, bool IsResolved);
+public sealed record ChatSessionState(Guid ConversationId, int UnreadCount, string? Name, string? Phone);
 public sealed record ChatContactInput(string? Name, string? Phone);
 
 public sealed record ChatInbox(IReadOnlyList<ChatConversationDto> Conversations, int UnreadCount, bool HasMore);

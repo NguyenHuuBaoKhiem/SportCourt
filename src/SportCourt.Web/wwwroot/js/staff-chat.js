@@ -15,8 +15,8 @@
     let selected = null, connected = false, sending = false, resolving = false, loadedPages = 1, historyReady = false;
     let selectionVersion = 0, inboxVersion = 0, detailsVersion = 0, readTo = 0, refreshTimer = null;
     function controls() {
-        input.disabled = !selected || !historyReady || selected.status === 'resolved';
-        input.placeholder = selected?.status === 'resolved' ? 'Hội thoại đã xử lý. Bấm Mở lại để tiếp tục trả lời.' : 'Nhập tin nhắn trả lời…';
+        input.disabled = !selected || !historyReady;
+        input.placeholder = 'Nhập tin nhắn trả lời…';
         send.disabled = !connected || input.disabled || sending;
         resolve.hidden = !selected; resolve.disabled = !connected || !historyReady || resolving || sending;
         if (!selected) return;
@@ -24,7 +24,7 @@
         phone.textContent = selected.phone ?? 'Khách cũ chưa cung cấp số điện thoại';
         avatar.textContent = [...selected.name][0]?.toUpperCase() ?? '?';
         info.hidden = false; stateBadge.dataset.state = selected.status; stateBadge.textContent = labels[selected.status];
-        resolve.textContent = selected.status === 'resolved' ? 'Mở lại hội thoại' : 'Đánh dấu đã xử lý';
+        resolve.textContent = selected.status === 'resolved' ? 'Bỏ nhãn đã xử lý' : 'Đánh dấu đã xử lý';
     }
     async function refreshDetails() {
         if (!selected) return;
@@ -115,7 +115,9 @@
     });
     client.connection.on('MessageReceived', message => {
         if (selected?.id === message.conversationId) {
-            transcript.add([message]); selected.status = message.fromStaff ? 'replied' : 'waiting'; controls(); markRead();
+            transcript.add([message]);
+            if (selected.status !== 'resolved') selected.status = message.fromStaff ? 'replied' : 'waiting';
+            controls(); markRead();
         }
         scheduleRefresh();
     });

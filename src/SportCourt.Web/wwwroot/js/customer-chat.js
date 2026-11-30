@@ -9,7 +9,7 @@
     const contactError = q('[data-contact-error]'), contactSubmit = q('[data-contact-submit]'), cancel = q('[data-contact-cancel]');
     const phoneError = q('[data-phone-error]');
     let lastPhoneValue = '';
-    const thread = q('[data-customer-thread]'), resolved = q('[data-chat-resolved]');
+    const thread = q('[data-customer-thread]');
     const transcript = new api.Transcript(q('[data-chat-log]'), false);
     let client = null, starting = null, connected = false, sending = false, pending = null, current = null;
     let unread = 0, lastRead = 0, historyVersion = 0, sessionVersion = 0, editing = false, restoredDraft = false;
@@ -48,7 +48,7 @@
     }
     function applySession(state) {
         if (current && current.conversationId !== state.conversationId) { location.reload(); return; }
-        current = state; setUnread(state.unreadCount); resolved.hidden = !state.isResolved;
+        current = state; setUnread(state.unreadCount);
         q('[data-contact-summary]').textContent = state.name ? state.name + ' · ' + state.phone : '';
         if (!hasContact()) showContact(true);
         else if (!editing) showContact(false);
@@ -94,7 +94,6 @@
         });
         client.connection.on('MessageReceived', message => {
             const isNew = !transcript.messages.has(message.id); transcript.add([message]); acknowledge(message);
-            if (isNew && current) { current.isResolved = false; resolved.hidden = true; }
             if (message.fromStaff && isNew && (panel.hidden || document.hidden || editing)) setUnread(unread + 1);
             markRead();
         });
@@ -135,9 +134,7 @@
     function allowPhoneInsertion(text) {
         const start = phone.selectionStart ?? phone.value.length, end = phone.selectionEnd ?? start;
         const value = phone.value.slice(0, start) + text + phone.value.slice(end);
-        if (!/^[0-9]*$/.test(text)) { showPhoneError('Chỉ nhập chữ số, không dùng +84, khoảng trắng hoặc dấu phân cách.'); return false; }
-        if (value.length > 10) { showPhoneError('Chỉ được nhập tối đa 10 chữ số. Nội dung vừa nhập chưa được thêm.'); return false; }
-        return true;
+        return /^[0-9]*$/.test(text) && value.length <= 10;
     }
     phone.addEventListener('beforeinput', event => {
         if (event.inputType === 'insertText' && event.data && !allowPhoneInsertion(event.data)) event.preventDefault();
@@ -152,10 +149,7 @@
     });
     phone.addEventListener('input', () => {
         phone.setCustomValidity('');
-        if (!/^[0-9]{0,10}$/.test(phone.value)) {
-            phone.value = lastPhoneValue; showPhoneError('Chỉ nhập tối đa 10 chữ số; nội dung không hợp lệ chưa được thêm.');
-            return;
-        }
+        if (!/^[0-9]{0,10}$/.test(phone.value)) phone.value = lastPhoneValue;
         lastPhoneValue = phone.value;
         const wrongPrefix = phone.value.length >= 2 && !/^0[35789]/.test(phone.value);
         const message = wrongPrefix ? 'Số di động Việt Nam phải bắt đầu bằng 03, 05, 07, 08 hoặc 09.' : '';
