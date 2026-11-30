@@ -99,6 +99,10 @@ try
         ["UserName"] = tag, ["Password"] = password, ["__RequestVerificationToken"] = token
     }));
     Check(signedIn.StatusCode == HttpStatusCode.Redirect, "staff signs in through normal login flow");
+    Check((await guest.GetStringAsync("/")).Contains("data-customer-chat"),
+        "public page shows support bubble to an anonymous customer");
+    Check((await staff.GetStringAsync("/")).Contains("data-customer-chat"),
+        "staff authentication never hides support bubble on public pages");
     await using var guestWire = await ChatWire.ConnectAsync(guest, guestCookies, baseUri);
     await using var otherWire = await ChatWire.ConnectAsync(other, otherCookies, baseUri);
     await using var staffWire = await ChatWire.ConnectAsync(staff, staffCookies, baseUri);
