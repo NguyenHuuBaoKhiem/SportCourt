@@ -1,0 +1,5 @@
+/* Reserve scrollbar space on short and long pages so the admin shell never shifts horizontally. */
+html.admin-document { scrollbar-gutter: stable; }
+@supports not (scrollbar-gutter: stable) {
+    html.admin-document { overflow-y: scroll; }
+}

@@ -3,6 +3,8 @@
     Layout = "_AdminLayout";
     ViewData["Title"] = "Quản lý sân";
     var status = Context.Request.Query["status"].ToString();
+    var initialCourts = Model.Where(court => status is not ("active" or "inactive") || court.Status == status).ToList();
+    var firstPage = initialCourts.Take(10).Select(court => court.Id).ToHashSet();
 }
 <div class="admin-page-heading">
     <div><h1>Quản lý sân</h1><p>Danh mục sân, giá theo giờ và tình trạng hoạt động.</p></div>
@@ -44,7 +46,7 @@
             <tbody>
                 @foreach (var court in Model)
                 {
-                    <tr data-admin-row="@($"{court.Name} {court.SportName}")"
+                    <tr hidden="@(!firstPage.Contains(court.Id))" data-admin-row="@($"{court.Name} {court.SportName}")"
                         data-sport="@court.SportName" data-status="@court.Status">
                         <td><a asp-action="Edit" asp-route-id="@court.Id" data-admin-panel>@court.Name</a></td>
                         <td>
@@ -68,7 +70,7 @@
                         </td>
                     </tr>
                 }
-                <tr class="admin-empty-row" data-admin-empty hidden="@(Model.Count > 0)">
+                <tr class="admin-empty-row" data-admin-empty hidden="@(initialCourts.Count > 0)">
                     <td colspan="5"><i class="ph-light ph-tennis-ball" aria-hidden="true"></i>
                         <strong>@(Model.Count == 0 ? "Chưa có sân nào" : "Không tìm thấy sân phù hợp")</strong>
                     </td>
@@ -76,5 +78,5 @@
             </tbody>
         </table>
     </div>
-    <partial name="_AdminTablePager" model="Model.Count" />
+    <partial name="_AdminTablePager" model="initialCourts.Count" />
 </section>

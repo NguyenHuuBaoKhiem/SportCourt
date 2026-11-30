@@ -4,6 +4,7 @@
     ViewData["Title"] = "Khóa giờ sân";
     var now = DateTimeOffset.UtcNow;
     var vietnam = TimeSpan.FromHours(7);
+    var rowIndex = 0;
 }
 <div class="admin-page-heading">
     <div><h1>Khóa giờ sân</h1><p>Quản lý các khung giờ tạm ngừng nhận đặt sân.</p></div>
@@ -43,7 +44,7 @@
                     var end = block.EndsAt.ToOffset(vietnam);
                     var status = block.EndsAt <= now ? "past" : block.StartsAt > now ? "scheduled" : "blocked";
                     var label = status == "past" ? "Đã qua" : status == "scheduled" ? "Sắp khóa" : "Đang khóa";
-                    <tr data-admin-row="@($"{block.CourtName} {start:dd/MM/yyyy} {block.Reason}")" data-status="@status">
+                    <tr hidden="@(rowIndex++ >= 10)" data-admin-row="@($"{block.CourtName} {start:dd/MM/yyyy} {block.Reason}")" data-status="@status">
                         <td class="fw-semibold">@block.CourtName</td>
                         <td class="text-nowrap">@start.ToString("dd/MM/yyyy")</td>
                         <td class="text-nowrap">@start.ToString("HH:mm") – @end.ToString("HH:mm")</td>
