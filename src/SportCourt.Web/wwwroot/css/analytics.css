@@ -57,11 +57,16 @@
 .analytics-attention li { padding: 13px 0; border-bottom: 1px solid var(--admin-border); }
 .analytics-attention li:last-child { border-bottom: 0; padding-bottom: 0; }
 .analytics-attention a { display: flex; align-items: center; gap: 16px; justify-content: space-between; text-decoration: none; font-size: 13px; }
-.analytics-attention a:hover span, .analytics-text-link:hover { text-decoration: underline; }
+.analytics-attention a:hover span { text-decoration: underline; }
 .analytics-attention strong { min-width: 30px; text-align: center; border-radius: 8px; background: var(--analytics-tint); padding: 5px 7px; font-variant-numeric: tabular-nums; }
 .analytics-attention small { display: block; color: var(--admin-muted); font-size: 11px; line-height: 1.6; margin-top: 6px; padding-right: 35px; }
 .analytics-good { color: var(--admin-muted); margin: 18px 0 0; font-size: 12px; }
-.analytics-text-link { display: inline-block; font-size: 12px; margin-top: 14px; font-weight: 550; }
+.analytics-chart-footer { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--admin-border); }
+.analytics-page .analytics-report-link { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 15px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--analytics-tint); color: var(--analytics-ink); font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color .12s ease, color .12s ease, border-color .12s ease; }
+.analytics-report-link i.ph-light { font-size: 17px; }
+.analytics-page .analytics-report-link:hover { background: var(--analytics-ink); color: var(--analytics-card); border-color: var(--analytics-ink); text-decoration: none; }
+@media (max-width: 575px) { .analytics-report-link { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .analytics-page .analytics-report-link { transition: none; } }
 .analytics-empty { color: var(--admin-muted); display: grid; justify-items: center; text-align: center; align-content: center; gap: 9px; min-height: 200px; padding: 20px; margin: 0; }
 .analytics-empty p { margin: 0; font-size: 12px; max-width: 320px; line-height: 1.6; }
 .analytics-empty strong { color: var(--admin-text); font-size: 14px; }

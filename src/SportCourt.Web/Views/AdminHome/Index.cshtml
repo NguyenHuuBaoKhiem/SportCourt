@@ -21,7 +21,11 @@
     <section class="admin-surface" aria-labelledby="cash-trend-heading">
         <header class="admin-section-heading"><div><h2 id="cash-trend-heading">Tiền đã thu @Model.Days ngày gần nhất</h2><p>VND · Theo ngày nhận tiền, gồm hôm nay</p></div><nav class="d-flex gap-1" aria-label="Khoảng thời gian Tổng quan">@foreach (var days in new[] { 7, 14 }) { <a asp-action="Index" asp-route-days="@days" class="btn btn-sm @(days == Model.Days ? "btn-primary" : "btn-outline-secondary")" aria-current="@(days == Model.Days ? "true" : null)">@days ngày</a> }</nav></header>
         <partial name="_CashTrend" model="Model.CashTrend!" />
-        <a class="analytics-text-link" asp-controller="Reports" asp-action="Index" asp-route-from="@Model.Activity[0].Date.ToString("yyyy-MM-dd")" asp-route-to="@Model.Today.ToString("yyyy-MM-dd")">Xem báo cáo cùng kỳ →</a>
+        <div class="analytics-chart-footer">
+            <a class="analytics-report-link" asp-controller="Reports" asp-action="Index" asp-route-from="@Model.Activity[0].Date.ToString("yyyy-MM-dd")" asp-route-to="@Model.Today.ToString("yyyy-MM-dd")">
+                <i class="ph-light ph-chart-bar" aria-hidden="true"></i><span>Xem báo cáo cùng kỳ</span><i class="ph-light ph-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
     </section>
     <section class="admin-surface" aria-labelledby="attention-heading">
         <header class="admin-section-heading"><div><h2 id="attention-heading">Cần kiểm tra <span class="analytics-count">@issues</span></h2><p>Trạng thái hiện tại · Toàn hệ thống</p></div></header>
