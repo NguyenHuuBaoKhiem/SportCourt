@@ -7,7 +7,6 @@ using SportCourt.Web.Services.Authentication;
 using SportCourt.Web.Services.Payments;
 using SportCourt.Web.Services;
 using SportCourt.Web.Hubs;
-using SportCourt.Web.Services.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,10 +22,6 @@ var connectionString = builder.Configuration.GetConnectionString("SportCourt")
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
-builder.Services.AddDataProtection();
-builder.Services.AddScoped<ChatSession>();
-builder.Services.AddScoped<ChatService>();
-builder.Services.AddSingleton<ChatSendLimiter>();
 builder.Services.AddScoped<CourtScheduleNotifications>();
 builder.Services.AddScoped<ScheduleSaveInterceptor>();
 builder.Services.AddScoped<ScheduleTransactionInterceptor>();
@@ -68,7 +63,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
 app.MapHub<CourtScheduleHub>("/hubs/court-schedule");
-app.MapHub<SupportChatHub>("/hubs/support-chat", options => options.CloseOnAuthenticationExpiration = true);
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")

@@ -101,6 +101,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
     <script>
         let slots = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Slots));
         const start = document.getElementById('StartHour');

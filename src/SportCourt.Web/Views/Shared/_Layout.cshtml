@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="~/lib/inter/inter.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/navigation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/customer.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/chat.css" asp-append-version="true" />
     @if (isLanding)
     {
         <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
@@ -26,11 +25,6 @@
         @RenderBody()
     </main>
     <partial name="_PublicFooter" />
-    <partial name="_SupportChat" />
-    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
-    <script src="~/js/chat-common.js" asp-append-version="true" defer></script>
-    <script src="~/js/chat-widget-position.js" asp-append-version="true" defer></script>
-    <script src="~/js/customer-chat.js" asp-append-version="true" defer></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/public-navigation.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)

@@ -1,6 +1,6 @@
 # Database SportCourt
 
-Dự án dùng SQL Server Express trong Docker và Entity Framework Core Migrations. **Migrations là nguồn cập nhật schema từ bây giờ.** Migration đầu tiên tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng thứ 10 để theo dõi các lần thử thanh toán cọc; `AddSupportChat` thêm 2 bảng chat. Hiện có 12 bảng nghiệp vụ, ngoài bảng lịch sử migration. Năm môn gồm bóng đá, bóng chuyền, bóng rổ, pickleball, cầu lông.
+Dự án dùng SQL Server Express trong Docker và Entity Framework Core Migrations. **Migrations là nguồn cập nhật schema từ bây giờ.** Migration đầu tiên tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng thứ 10 để theo dõi các lần thử thanh toán cọc; `AddSupportChat` thêm 2 bảng chat. Schema có 10 bảng đang dùng và 2 bảng lịch sử chat đã ngừng sử dụng, ngoài bảng lịch sử migration. Năm môn gồm bóng đá, bóng chuyền, bóng rổ, pickleball, cầu lông.
 
 ## Chạy trên máy mới
 
@@ -10,7 +10,7 @@ Cài Docker Desktop (Linux containers), Visual Studio Community với workload *
 2. Sao chép `src/SportCourt.Web/appsettings.Local.example.json` thành `src/SportCourt.Web/appsettings.Local.json`; điền cùng mật khẩu. Hai file thật được Git bỏ qua.
 3. Chạy `docker compose up -d` và đợi SQL Server sẵn sàng (`docker compose ps`).
 4. Chạy `dotnet tool restore`.
-5. Chạy `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. EF sẽ tạo database `SportCourtManager`, 12 bảng nghiệp vụ, lịch sử migration và seed 5 môn.
+5. Chạy `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. EF sẽ tạo database `SportCourtManager`, 10 bảng đang dùng, 2 bảng lịch sử chat, lịch sử migration và seed 5 môn.
 6. Mở `SportCourt.slnx` trong Visual Studio, chọn `SportCourt.Web` làm Startup Project và bấm F5. Trang chủ hiện 5 môn là kết nối hoạt động.
 
 Có thể chạy web từ terminal bằng `dotnet run --project src/SportCourt.Web/SportCourt.Web.csproj`. Nếu Visual Studio báo chưa kết nối được, kiểm tra Docker đang chạy, cổng `127.0.0.1,14333` và mật khẩu trong hai file cục bộ. Không commit mật khẩu.
@@ -74,18 +74,10 @@ Khách có 15 phút để bắt đầu và hoàn tất thao tác thanh toán. Tr
 
 Bộ kiểm tra SQL chạy bằng lệnh dotnet run --project tests/SportCourt.Bookings.Checks/SportCourt.Bookings.Checks.csproj -c Release -- --sql khi biến môi trường SPORTCOURT_TEST_CONNECTION trỏ tới SportCourtManager tại 127.0.0.1,14333. Các ca tạo dữ liệu giả lập có đánh dấu riêng và dọn dữ liệu đó sau khi chạy. Chuỗi kết nối chỉ đặt cục bộ.
 
-## Lịch sử chat khách–nhân viên
+## Bảng lịch sử của chức năng chat đã gỡ
 
-Migration `AddSupportChat` chỉ thêm hai bảng và các chỉ mục, không thay đổi dữ liệu đặt sân hay thanh toán. Máy đã có database chỉ cần chạy `dotnet ef database update` như trên.
+Chat khách–nhân viên đã được bỏ khỏi dự án. Web không còn giao diện, controller, hub, dịch vụ hoặc tác vụ đọc/ghi chat. SignalR cập nhật lịch sân không bị thay đổi.
 
-- `ChatConversations`: ID hội thoại GUID, `GuestName`, `GuestPhone`, thời điểm tạo/cập nhật, mốc tin đã đọc chung cho nhân viên và mốc đã đọc của khách; `ResolvedAt` và FK tùy chọn `ResolvedByStaffUserId` ghi lần đánh dấu xử lý. Có chỉ mục số điện thoại, ràng buộc cặp tên/số điện thoại và cặp thời điểm/người xử lý.
-- `ChatMessages`: nội dung, thời gian gửi, tên người gửi được chốt khi gửi, `ConversationId`, `ClientMessageId` và `StaffUserId` tùy chọn. `StaffUserId` rỗng là tin khách; có giá trị là tin nhân viên.
-- `ChatConversations` 1:N `ChatMessages`; `StaffUsers` 1:N `ChatMessages`. FK nhân viên không cascade delete. Khóa duy nhất `(ConversationId, ClientMessageId)` ngăn lưu trùng khi gửi lại; chỉ mục `(ConversationId, Id)` phục vụ tải lịch sử.
+Giữ các migration `AddSupportChat`, `AddChatGuestContact`, `RestrictChatPhoneToTenDigits`, snapshot và mapping hai bảng `ChatConversations`/`ChatMessages` để các database đã nâng cấp không bị mất dữ liệu hoặc gặp lệch lịch sử migration. Máy mới chạy chuỗi migration hiện tại vẫn tạo hai bảng này, nhưng ứng dụng không sử dụng chúng. Tổng schema là 12 bảng: 10 bảng hoạt động và 2 bảng lưu lịch sử chat.
 
-Hội thoại được tạo khi khách gửi form liên hệ hợp lệ, không tạo hàng dữ liệu chỉ vì mở web. Hộp thư nhân viên chỉ liệt kê hội thoại đã có ít nhất một tin, tránh hồ sơ trống làm rối danh sách. Hội thoại không gắn bắt buộc vào Customers hay Bookings, vì khách có thể hỏi trước khi đặt sân. Cookie có chữ ký bảo vệ xác định quyền xem của khách; phía nhân viên phải đăng nhập. Tin được commit trước khi phát sự kiện SignalR để lần tải lại lấy đúng dữ liệu đã lưu. Trạng thái đọc của nhân viên dùng chung cho hộp thư, không phải mốc riêng của từng tài khoản.
-
-Migration `AddChatGuestContact` bổ sung cột, FK và check constraint, vẫn giữ 12 bảng nghiệp vụ. Các hội thoại cũ được giữ nguyên; tên/số điện thoại có thể null để tương thích dữ liệu cũ, nhưng khách bắt buộc hoàn tất form trước lần gửi tiếp theo. Không xóa lịch sử hoặc tự suy đoán thông tin liên hệ.
-
-Số điện thoại không phải khóa duy nhất hay bằng chứng sở hữu hội thoại. Hai trình duyệt nhập cùng số vẫn có ID và lịch sử tách biệt, vì hệ thống chưa xác minh OTP. Sửa thông tin liên hệ không đổi Customers/Bookings hoặc tên người gửi đã lưu trên tin cũ. Gửi tin và gắn/bỏ nhãn dùng cùng khóa transaction theo hội thoại để xử lý thao tác đồng thời. `ResolvedAt`/`ResolvedByStaffUserId` chỉ lưu nhãn nội bộ cho nhân viên, không khóa gửi/nhận tin và không xuất hiện trong API phiên khách. Tin mới và retry không tự đổi nhãn; số chưa đọc vẫn được tính độc lập. Không cần migration vì cấu trúc bảng không thay đổi.
-
-Migration `RestrictChatPhoneToTenDigits` siết check constraint của số điện thoại chat: đúng 10 chữ số ASCII và bắt đầu bằng 03/05/07/08/09. Form và backend không chuyển đổi +84 hay bỏ dấu phân cách. Migration không sửa số điện thoại đã lưu; kiểm tra dữ liệu hiện tại trước khi áp dụng. Cột vẫn giữ kích thước tương thích, nhưng ràng buộc chỉ cho lưu số đáp ứng quy tắc mới.
+Không rollback các migration này hoặc tự chạy DROP TABLE. Việc xóa hẳn dữ liệu chat cần quyết định riêng và migration có kiểm tra/sao lưu phù hợp. Lần gỡ chức năng này không thay đổi schema, không xóa tin nhắn hoặc dữ liệu đặt sân/thanh toán.

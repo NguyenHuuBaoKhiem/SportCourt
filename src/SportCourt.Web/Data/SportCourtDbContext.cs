@@ -15,6 +15,7 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
     public DbSet<CourtOpeningHour> CourtOpeningHours => Set<CourtOpeningHour>();
     public DbSet<CourtImage> CourtImages => Set<CourtImage>();
     public DbSet<VnpayPaymentAttempt> VnpayPaymentAttempts => Set<VnpayPaymentAttempt>();
+    // Legacy chat storage is retained for migration compatibility; no application routes use it.
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 

@@ -22,19 +22,9 @@ Chạy web với profile `http` hoặc `https` trong môi trường Development.
 
 Mở [trang đăng nhập nhân viên](http://localhost:5272/StaffAuth/Login). Khi đi từ một trang quản trị, đăng nhập thành công sẽ đưa bạn về trang đó. Đăng nhập trực tiếp sẽ mở [trang Tổng quan](http://localhost:5272/AdminHome).
 
-## Chat với nhân viên
+## Cập nhật lịch sân
 
-Khách bấm **bong bóng chat** ở góc dưới trang khách; có thể kéo bằng chuột/cảm ứng và vị trí được lưu trên trình duyệt. Phím mũi tên di chuyển bong bóng, Home đưa về góc phải. Hộp chat luôn được giới hạn trong vùng nhìn thấy khi thay đổi kích thước cửa sổ. Nhân viên đăng nhập rồi vào **Tin nhắn** tại `/SupportChat` để chọn hội thoại và trả lời. Tin nhắn truyền qua SignalR, lưu trong SQL Server và có huy hiệu chưa đọc. Khi nhân viên chưa mở web, tin khách vẫn được lưu để trả lời sau; trạng thái “Đã kết nối” chỉ nói về kết nối tới máy chủ.
-
-Sau khi lấy code có chat, chạy lại lệnh migration ở phần Bắt đầu. Migration `AddSupportChat` thêm `ChatConversations` và `ChatMessages`; `AddChatGuestContact` bổ sung thông tin liên hệ và trạng thái xử lý, nâng tổng số lên 12 bảng nghiệp vụ. Không cần khóa API hoặc dịch vụ chat trả phí. SignalR dùng thư viện đã có trong dự án.
-
-Khách không cần tài khoản nhưng phải nhập **họ tên và số điện thoại Việt Nam hợp lệ** trước khi chat. Chỉ nhận số di động trong nước gồm đúng 10 chữ số, bắt đầu bằng 03/05/07/08/09; không nhận +84, khoảng trắng hoặc dấu phân cách. Có thể sửa thông tin liên hệ của chính hội thoại. Đây là thông tin tự cung cấp, **chưa xác minh OTP**; không dùng số điện thoại để mở hội thoại của trình duyệt khác hoặc tự ghép hồ sơ Customers. Trình duyệt giữ cookie HttpOnly được bảo vệ trong 30 ngày. Dùng lại cùng trình duyệt/cookie để mở lịch sử. Xóa cookie hoặc đổi trình duyệt sẽ tạo hội thoại khác; lịch sử cũ vẫn lưu ở phía nhân viên. Không gửi mật khẩu, thông tin thẻ hoặc khóa bí mật qua chat.
-
-Nhân viên có thể tìm theo tên/số điện thoại, lọc chờ trả lời/chưa đọc/đã xử lý, gắn hoặc bỏ nhãn đã xử lý. Đây chỉ là nhãn nội bộ, không hiển thị cho khách và không chặn gửi/nhận tin của cả hai bên. Nhãn giữ nguyên cho đến khi nhân viên thay đổi; tin mới vẫn tăng số chưa đọc bình thường. Tên người gửi trên các tin cũ giữ nguyên khi sửa thông tin liên hệ. Bản nháp khách lưu riêng trong phiên trình duyệt tối đa 24 giờ; bản nháp nhân viên giữ khi chuyển hội thoại trong tab hiện tại. Trạng thái đã đọc đồng bộ giữa các tab.
-
-Mỗi tin tối đa 1.000 ký tự, Enter để gửi, Shift+Enter để xuống dòng. Kết nối tự thử lại khi mạng gián đoạn; có thể tải các tin cũ theo từng trang. Huy hiệu phía nhân viên dùng trạng thái đã đọc chung cho hộp thư của các nhân viên.
-
-Kiểm thử chat: build bộ kiểm tra trước khi bật web (`dotnet build tests/SportCourt.Chat.Checks/SportCourt.Chat.Checks.csproj -c Release`), chạy web Development trên `http://127.0.0.1:5274`, đặt `SPORTCOURT_TEST_CONNECTION` cục bộ trỏ tới database SportCourtManager tại `127.0.0.1,14333`, rồi chạy `dotnet run --no-build --project tests/SportCourt.Chat.Checks/SportCourt.Chat.Checks.csproj -c Release -- http://127.0.0.1:5274`. Bộ kiểm tra tạo tài khoản/hội thoại riêng và tự dọn các dữ liệu đó; không đưa chuỗi kết nối vào Git.
+SignalR cập nhật lịch trống trên trang đặt sân khi có thay đổi. Chức năng chat khách–nhân viên đã được gỡ; không còn bong bóng chat, hộp thư nhân viên hoặc API/hub chat. Các migration chat đã áp dụng được giữ cùng hai bảng lịch sử để không làm mất dữ liệu; xem `database/README.md`.
 
 ## Thanh toán cọc
 
