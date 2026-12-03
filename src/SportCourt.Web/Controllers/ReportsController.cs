@@ -23,7 +23,8 @@ public sealed class ReportsController(SportCourtDbContext db) : Controller
         var courts = await (from c in db.Courts.AsNoTracking() join s in db.Sports on c.SportId equals s.Id
             orderby s.Id, c.FootballTeamSize, c.CourtNumber, c.Id
             select new ReportOption(c.Id, s.Name + (c.FootballTeamSize.HasValue ? " " + c.FootballTeamSize + " người" : "") + " - Sân số " + c.CourtNumber, c.SportId)).ToListAsync(ct);
-        var error = !ModelState.IsValid ? "Bộ lọc không hợp lệ. Vui lòng chọn lại." : ReportDates.Validate(start, end);
+        var queryError = ControllerContext.HttpContext is { } http ? ReportFilterValidation.ValidateQuery(http.Request.Query) : null;
+        var error = queryError ?? (!ModelState.IsValid ? "Bộ lọc không hợp lệ. Vui lòng chọn lại." : ReportDates.Validate(start, end));
         if (error is null && group is not ("day" or "month")) error = "Chỉ hỗ trợ tổng hợp theo ngày hoặc tháng.";
         if (error is null && sportId.HasValue && !sports.Any(s => s.Id == sportId)) error = "Môn thể thao không tồn tại.";
         var court = courts.FirstOrDefault(c => c.Id == courtId);

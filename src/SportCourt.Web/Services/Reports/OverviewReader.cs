@@ -51,9 +51,10 @@ public static class OverviewReader
         var recent = await summaries.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).Take(6).ToListAsync(ct);
         var unpaid = await BookingAttention.Filter(db, db.Bookings.AsNoTracking(), "ended-unpaid", now).CountAsync(ct);
         var incomplete = await BookingAttention.Filter(db, db.Bookings.AsNoTracking(), "ended-paid", now).CountAsync(ct);
-        var cancelled = summaries.Where(b => b.Status == "cancelled" && b.PaidAmount > 0);
-        var cancelledCount = await cancelled.CountAsync(ct);
-        var cancelledAmount = await cancelled.SumAsync(b => (decimal?)b.PaidAmount, ct) ?? 0m;
+        var cancelledIds = BookingAttention.Filter(db, db.Bookings.AsNoTracking(), "cancelled-paid", now).Select(b => b.Id);
+        var cancelledBalances = await summaries.Where(b => cancelledIds.Contains(b.Id)).Select(b => b.PaidAmount).ToListAsync(ct);
+        var cancelledCount = cancelledBalances.Count;
+        var cancelledAmount = cancelledBalances.Sum();
         return new(today, days, activity.Last().Total, active, waiting,
             cash.Periods.Single(p => p.Date == today).Amount, activity, recent)
         {

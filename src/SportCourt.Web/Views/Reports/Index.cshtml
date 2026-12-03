@@ -5,16 +5,17 @@
     ViewData["Title"] = "Báo cáo";
     var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
 }
-<div class="admin-page-heading"><div><h1>Báo cáo &amp; thống kê</h1><p>Tiền thực nhận, đơn đặt sân và giờ chơi · Giờ Việt Nam (UTC+7).</p></div>
-@if (Model.Report is not null) { <a asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-sportId="@Model.SportId" asp-route-courtId="@Model.CourtId" asp-route-group="@Model.Group" class="btn btn-primary">Tải CSV</a> }</div>
-<section class="admin-table-card mb-3" aria-label="Bộ lọc báo cáo"><form asp-action="Index" method="get" class="admin-toolbar analytics-filter" id="report-filter-form" data-today="@today.ToString("yyyy-MM-dd")">
-    <div class="admin-filter"><label for="report-preset" class="form-label">Kỳ nhanh</label><select id="report-preset" class="form-select"><option value="custom">Tùy chọn</option><option value="today">Hôm nay</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option><option value="month">Tháng này</option><option value="previous">Tháng trước</option></select></div>
-    <div class="admin-filter"><label for="from" class="form-label">Từ ngày</label><input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" min="0001-01-02" max="9999-12-30" required /></div>
+<div class="analytics-page analytics-report">
+<div class="admin-page-heading analytics-page-heading"><div><span class="analytics-eyebrow">PHÂN TÍCH HOẠT ĐỘNG</span><h1>Báo cáo &amp; thống kê</h1><p>Theo dõi khoản thu, đơn đặt sân và giờ chơi trong cùng một phạm vi.</p></div>
+@if (Model.Report is not null) { <a asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-sportId="@Model.SportId" asp-route-courtId="@Model.CourtId" asp-route-group="@Model.Group" id="report-export" class="btn btn-primary"><i class="ph-light ph-download-simple" aria-hidden="true"></i>Tải CSV</a> }</div>
+<section class="admin-table-card analytics-filter-card mb-3" aria-label="Bộ lọc báo cáo"><header class="analytics-filter-heading"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i><strong>Phạm vi báo cáo</strong><span>Giờ Việt Nam · UTC+7</span></header><form asp-action="Index" method="get" class="admin-toolbar analytics-filter" id="report-filter-form" data-today="@today.ToString("yyyy-MM-dd")">
+    <div class="admin-filter"><label for="from" class="form-label">Từ ngày</label><input id="from" name="from" aria-describedby="report-date-help report-date-error" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" min="0001-01-02" max="9999-12-30" required /></div>
     <div class="admin-filter"><label for="to" class="form-label">Đến ngày</label><input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" min="@Model.From.ToString("yyyy-MM-dd")" max="9999-12-30" aria-describedby="report-date-help report-date-error" required /></div>
+    <div class="admin-filter"><label for="report-preset" class="form-label">Kỳ nhanh</label><select id="report-preset" class="form-select"><option value="custom">Tùy chọn</option><option value="today">Hôm nay</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option><option value="month">Tháng này</option><option value="previous">Tháng trước</option></select></div>
     <div class="admin-filter"><label for="report-sport" class="form-label">Môn thể thao</label><select id="report-sport" name="sportId" class="form-select"><option value="">Tất cả môn</option>@foreach (var sport in Model.Sports) { <option value="@sport.Id" selected="@(sport.Id == Model.SportId)">@sport.Name</option> }</select></div>
     <div class="admin-filter"><label for="report-court" class="form-label">Sân</label><select id="report-court" name="courtId" class="form-select"><option value="">Tất cả sân</option>@foreach (var court in Model.Courts) { <option value="@court.Id" data-sport-id="@court.SportId" hidden="@(Model.SportId.HasValue && court.SportId != Model.SportId)" disabled="@(Model.SportId.HasValue && court.SportId != Model.SportId)" selected="@(court.Id == Model.CourtId)">@court.Name</option> }</select></div>
     <div class="admin-filter"><label for="report-group" class="form-label">Tổng hợp thu</label><select id="report-group" name="group" class="form-select"><option value="day" selected="@(Model.Group == "day")">Theo ngày</option><option value="month" selected="@(Model.Group == "month")">Theo tháng</option></select></div>
-    <button type="submit" class="btn btn-primary">Áp dụng</button><a asp-action="Index" class="btn btn-outline-secondary">Đặt lại</a>
+    <div class="analytics-filter-actions"><button type="submit" class="btn btn-primary"><i class="ph-light ph-funnel-simple" aria-hidden="true"></i>Áp dụng</button><a asp-action="Index" class="btn btn-outline-secondary">Đặt lại</a></div>
     <p id="report-date-help" class="small text-muted mb-0 w-100">Bao gồm cả ngày đầu và ngày cuối; tối đa 366 ngày. Bộ lọc môn/sân áp dụng cho toàn bộ số liệu và file CSV.</p>
     <p id="report-date-error" class="small text-danger mb-0 w-100" role="alert" hidden></p><p id="report-date-changed" class="small text-muted mb-0 w-100" role="status" hidden>Bộ lọc đã thay đổi. Bấm “Áp dụng” để cập nhật số liệu và file xuất.</p>
 </form></section>
@@ -23,7 +24,7 @@ else if (Model.Report is { } report)
 {
     var totals = report.Totals;
     var counts = new[] { ("pending", totals.PendingBookings), ("confirmed", totals.ConfirmedBookings), ("completed", totals.CompletedBookings), ("cancelled", totals.CancelledBookings) };
-    <p class="analytics-updated">@Model.From.ToString("dd/MM/yyyy") – @Model.To.ToString("dd/MM/yyyy") · <strong>@Model.ScopeLabel</strong> · Cập nhật @report.UpdatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss dd/MM/yyyy")</p>
+    <p class="analytics-updated analytics-applied-scope"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i>@Model.From.ToString("dd/MM/yyyy") – @Model.To.ToString("dd/MM/yyyy") · <strong>@Model.ScopeLabel</strong> · Cập nhật @report.UpdatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss dd/MM/yyyy")</p>
     <section class="admin-kpis" aria-label="Chỉ số báo cáo">
         <article class="admin-kpi"><div class="admin-kpi-header">Tiền thực thu <i class="ph-light ph-wallet" aria-hidden="true"></i></div><strong>@AdminUi.Money(totals.ReceivedAmount)</strong><small>@report.ReceivedTransactions khoản thu theo ngày nhận tiền</small></article>
         <article class="admin-kpi"><div class="admin-kpi-header">Còn phải thu hiện tại <i class="ph-light ph-hourglass" aria-hidden="true"></i></div><strong>@AdminUi.Money(totals.RemainingAmount)</strong><small>Đơn xác nhận/hoàn thành được tạo trong kỳ</small></article>
@@ -74,4 +75,5 @@ else if (Model.Report is { } report)
         <li>Tổng thu và số đơn có thể khác kỳ vì ngày tạo đơn, ngày chơi và ngày thanh toán khác nhau. Số liệu cập nhật khi tải trang; các giao dịch ghi đồng thời có thể cần làm mới để đối chiếu.</li>
     </ul></div></details>
 }
+</div>
 @section Scripts { <script src="~/js/reports.js" asp-append-version="true" defer></script> }

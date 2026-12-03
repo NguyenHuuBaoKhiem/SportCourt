@@ -5,15 +5,16 @@
     var now = Model.UpdatedAt;
     var issues = Model.UnpaidEndedBookings + Model.UncompletedBookings + Model.CancelledPaidBookings + Model.ExpiredPending;
 }
-<div class="admin-page-heading">
-    <div><h1>Tổng quan</h1><p>Vận hành hôm nay, @Model.Today.ToString("dd/MM/yyyy") · Giờ Việt Nam</p></div>
-    <a asp-action="Index" asp-route-days="@Model.Days" class="btn btn-outline-secondary" aria-label="Làm mới Tổng quan">Làm mới</a>
+<div class="analytics-page analytics-dashboard">
+<div class="admin-page-heading analytics-page-heading">
+    <div><span class="analytics-eyebrow">KHÔNG GIAN VẬN HÀNH</span><h1>Tổng quan</h1><p>Hôm nay, @Model.Today.ToString("dd/MM/yyyy") · Theo dõi lịch sân và các công việc cần xử lý.</p></div>
+    <a asp-action="Index" asp-route-days="@Model.Days" class="btn btn-outline-secondary" aria-label="Làm mới Tổng quan"><i class="ph-light ph-arrow-clockwise" aria-hidden="true"></i>Làm mới</a>
 </div>
 <p class="analytics-updated">Cập nhật @now.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss dd/MM/yyyy") · Số liệu cập nhật khi tải trang.</p>
 <section class="admin-kpis" aria-label="Chỉ số vận hành hôm nay">
     <article class="admin-kpi"><div class="admin-kpi-header"><a asp-controller="Reports" asp-action="Index" asp-route-from="@Model.Today.ToString("yyyy-MM-dd")" asp-route-to="@Model.Today.ToString("yyyy-MM-dd")">Tiền đã thu hôm nay</a><i class="ph-light ph-wallet" aria-hidden="true"></i></div><strong>@AdminUi.Money(Model.TodayRevenue)</strong><small>Theo ngày ghi nhận thu, gồm cọc và thu còn lại</small></article>
     <article class="admin-kpi"><div class="admin-kpi-header"><a asp-controller="AdminBookings" asp-action="Index" asp-route-date="@Model.Today.ToString("yyyy-MM-dd")">Đơn có lịch chơi hôm nay</a><i class="ph-light ph-calendar-x" aria-hidden="true"></i></div><strong>@Model.TodayPlayingBookings</strong><small>Đã xác nhận/hoàn thành · @Model.TodayBookedHours.ToString("0.#") giờ sân</small></article>
-    <article class="admin-kpi"><div class="admin-kpi-header"><a asp-controller="AdminBookings" asp-action="Index" asp-route-status="pending">Đang chờ cọc</a><i class="ph-light ph-hourglass" aria-hidden="true"></i></div><strong>@Model.PendingBookings</strong><small>Toàn hệ thống · Trong hạn giữ chỗ 20 phút</small></article>
+    <article class="admin-kpi"><div class="admin-kpi-header"><a asp-controller="AdminBookings" asp-action="Index" asp-route-status="pending">Đơn đang giữ chỗ</a><i class="ph-light ph-hourglass" aria-hidden="true"></i></div><strong>@Model.PendingBookings</strong><small>Chờ cọc hoặc xác nhận thanh toán · Tối đa 20 phút</small></article>
     <article class="admin-kpi"><div class="admin-kpi-header"><a asp-controller="AdminCourts" asp-action="Index" asp-route-status="active">Sân đang hoạt động</a><i class="ph-light ph-tennis-ball" aria-hidden="true"></i></div><strong>@Model.ActiveCourts</strong><small>Có thể nhận đặt sân theo lịch trống</small></article>
 </section>
 <div class="analytics-overview-grid">
@@ -38,13 +39,17 @@
     <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Lịch chơi hôm nay"><table class="table admin-table"><thead><tr><th>Mã đơn / khách</th><th>Sân</th><th>Giờ chơi</th><th>Trạng thái</th><th class="text-end">Còn phải thu</th></tr></thead><tbody>
     @foreach (var b in Model.TodaySchedule)
     {
-        <tr><td><a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@b.Id" data-admin-panel>@b.BookingCode</a><div class="small text-muted">@b.CustomerName</div></td><td>@b.CourtName</td><td class="text-nowrap">@b.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")–@b.EndsAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")<div class="small text-muted">@(b.EndsAt <= now ? "Đã hết giờ" : b.StartsAt <= now ? "Trong giờ chơi" : "Sắp tới")</div></td><td><span class="admin-status" data-status="@b.Status">@AdminUi.Status(b.Status)</span></td><td class="admin-money text-end">@AdminUi.Money(Math.Max(0m, b.TotalAmount - b.PaidAmount))</td></tr>
+        <tr><td><a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@b.Id" data-admin-panel>@b.BookingCode</a><div class="small text-muted">@b.CustomerName</div></td><td>@b.CourtName</td><td class="text-nowrap">@b.StartsAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")–@b.EndsAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")<div class="small text-muted">@(b.Status == "pending" ? "Đang giữ chỗ" : b.EndsAt <= now ? "Đã hết giờ" : b.StartsAt <= now ? "Trong giờ chơi" : "Sắp tới")</div></td><td><span class="admin-status" data-status="@b.Status">@AdminUi.Status(b.Status)</span></td><td class="admin-money text-end">@AdminUi.Money(Math.Max(0m, b.TotalAmount - b.PaidAmount))</td></tr>
     }
     @if (Model.TodaySchedule.Count == 0) { <tr class="admin-empty-row"><td colspan="5"><strong>Chưa có lịch chơi hợp lệ hôm nay</strong>Đơn đã hủy hoặc giữ chỗ hết hạn không hiển thị.</td></tr> }
     </tbody></table></div>
 </section>
-<details class="analytics-details admin-table-card"><summary>Đơn tạo gần đây và tình hình @Model.Days ngày</summary>
+<details class="analytics-details admin-table-card"><summary>Đơn gần đây &amp; tình hình tạo đơn</summary>
+    <p class="analytics-detail-caption">Trạng thái hiện tại của các đơn tạo trong @Model.Days ngày gần nhất</p>
     <div class="analytics-snapshot"><span>Hôm nay tạo: <strong>@Model.TodayBookings</strong></span><span>Đã xác nhận/hoàn thành: <strong>@Model.Confirmed</strong></span><span>Chờ cọc: <strong>@Model.Pending</strong></span><span>Đã hủy: <strong>@Model.Cancelled</strong></span></div>
     <p class="analytics-chart-note px-3">Đếm theo ngày tạo đơn; trạng thái hiện tại khi xem, không phải số lần chuyển trạng thái trong kỳ.</p>
+    <h2 class="analytics-recent-heading">6 đơn tạo gần nhất <span>Toàn bộ thời gian</span></h2>
     <partial name="_AdminBookingTable" model="Model.RecentBookings" />
 </details>
+
+</div>

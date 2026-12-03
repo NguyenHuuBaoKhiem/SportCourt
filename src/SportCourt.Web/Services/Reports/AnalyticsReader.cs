@@ -17,6 +17,7 @@ public static class AnalyticsReader
     {
         var (start, end) = ReportDates.Bounds(scope.From, scope.To);
         if (scope.Group is not ("day" or "month")) throw new ArgumentException("Unsupported report grouping.", nameof(scope));
+        if (scope.SportId is <= 0 || scope.CourtId is <= 0) throw new ArgumentOutOfRangeException(nameof(scope), "Identifiers must be positive.");
         var now = asOf ?? DateTimeOffset.UtcNow;
         var cutoff = now - PaymentRules.BookingHoldDuration;
         var bookings = Bookings(db, scope.SportId, scope.CourtId);
@@ -30,8 +31,8 @@ public static class AnalyticsReader
         var cash = await (from p in db.Payments.AsNoTracking()
             join b in bookings on p.BookingId equals b.Id
             where p.PaidAt >= start && p.PaidAt < end
-            group p by new { Day = EF.Functions.AtTimeZone(p.PaidAt, "SE Asia Standard Time").Date, b.CourtId, p.Method, Cancelled = b.Status == "cancelled" } into g
-            select new { g.Key.Day, g.Key.CourtId, g.Key.Method, g.Key.Cancelled, Amount = g.Sum(p => p.Amount), Count = g.Count() }).ToListAsync(ct);
+            group p by new { BookingId = b.Id, Day = EF.Functions.AtTimeZone(p.PaidAt, "SE Asia Standard Time").Date, b.CourtId, p.Method, Cancelled = b.Status == "cancelled" } into g
+            select new { g.Key.BookingId, g.Key.Day, g.Key.CourtId, g.Key.Method, g.Key.Cancelled, Amount = g.Sum(p => p.Amount), Count = g.Count() }).ToListAsync(ct);
         var played = await bookings.Where(b => b.StartsAt >= start && b.StartsAt < end && (b.Status == "confirmed" || b.Status == "completed"))
             .GroupBy(b => b.CourtId).Select(g => new { CourtId = g.Key, Count = g.Count(),
                 Minutes = g.Sum(b => EF.Functions.DateDiffMinute(b.StartsAt, b.EndsAt)) }).ToListAsync(ct);
@@ -49,8 +50,9 @@ public static class AnalyticsReader
         var grouped = cash.GroupBy(p => Bucket(DateOnly.FromDateTime(p.Day))).ToDictionary(g => g.Key,
             g => new CashPeriod(g.Key, g.Sum(p => p.Amount), g.Where(p => p.Cancelled).Sum(p => p.Amount), g.Sum(p => p.Count)));
         var dates = Enumerable.Range(0, scope.To.DayNumber - scope.From.DayNumber + 1).Select(i => Bucket(scope.From.AddDays(i))).Distinct();
-        var cancelledPaid = await (from p in db.Payments.AsNoTracking() join b in bookings on p.BookingId equals b.Id
-            where p.PaidAt >= start && p.PaidAt < end && b.Status == "cancelled" select b.Id).Distinct().CountAsync(ct);
+        // Derive the count from the same result as its amount; another query could observe a
+        // status change or new payment between the warning count and cash total.
+        var cancelledPaid = cash.Where(p => p.Cancelled).Select(p => p.BookingId).Distinct().Count();
         return new(scope, now, totals, dates.Select(d => grouped.GetValueOrDefault(d) ?? new CashPeriod(d, 0m, 0m, 0)).ToList(),
             cash.GroupBy(p => p.Method).Select(g => new PaymentMethodTotal(g.Key, g.Sum(p => p.Amount), g.Sum(p => p.Count)))
                 .OrderByDescending(p => p.Amount).ThenBy(p => p.Method).ToList(),

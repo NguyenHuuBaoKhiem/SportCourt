@@ -1,4 +1,6 @@
 using System.Text;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,16 @@ Check(ReportDates.VietnamDate(bounds.Start.ToOffset(TimeSpan.FromHours(-5))) == 
 Check(ReportCsv.Cell("=HYPERLINK(1)").StartsWith("\"'="), "CSV formula neutralized");
 Check(ReportCsv.Cell("  +cmd").StartsWith("\"'"), "CSV formula after whitespace neutralized");
 Check(ReportCsv.Cell("a,\"b\"\nc") == "\"a,\"\"b\"\"\nc\"", "CSV commas quotes and newlines escaped");
+string? QueryError(string value) => ReportFilterValidation.ValidateQuery(new QueryCollection(QueryHelpers.ParseQuery(value)));
+Check(QueryError("?from=2026-12-01&to=2026-12-03&sportId=&courtId=&group=day") is null, "valid form with all-sport and all-court values accepted");
+Check(QueryError("?from=&to=2026-12-03") is not null && QueryError("?from=2026-12-01&to=") is not null, "supplied empty dates are not silently defaulted");
+Check(QueryError("?from=12/01/2026") is not null && QueryError("?from=2026-02-30") is not null, "dates must be real ISO dates independent of culture");
+Check(QueryError("?sportId=1&sportId=2") is not null && QueryError("?from=2026-12-01&from=2026-12-01") is not null, "duplicate filter keys rejected even when values match");
+Check(QueryError("?courtId=0") is not null && QueryError("?courtId=-1") is not null && QueryError("?courtId=2147483648") is not null, "nonpositive and overflowing identifiers rejected");
+Check(QueryError("?courtId=1.0") is not null && QueryError("?sportId= 1") is not null, "identifier format is strict");
+Check(QueryError("?group=") is not null && QueryError("?group=week") is not null && QueryError("?group=day&group=month") is not null, "empty unsupported and ambiguous grouping rejected");
+Check(QueryError("?group=month&courtId=1") is null && QueryError("") is null, "supported grouping and omitted defaults accepted");
+Check(ReportDates.Validate(new DateOnly(2028, 1, 1), new DateOnly(2028, 12, 31)) is null, "full leap year accepted at 366 days");
 if (!args.Contains("--sql")) { Console.WriteLine($"{checks} analytics checks passed; use --sql for isolated SQL integration checks."); return; }
 var connection = Environment.GetEnvironmentVariable("SPORTCOURT_TEST_CONNECTION") ?? throw new Exception("Missing SPORTCOURT_TEST_CONNECTION");
 var target = new SqlConnectionStringBuilder(connection);
@@ -94,6 +106,11 @@ try {
     Check(await new ReportsController(db).Export(first, last, null, null, "week", default) is BadRequestObjectResult, "export rejects unsupported grouping");
     var exported = (FileContentResult)await new ReportsController(db).Export(first, last, null, court.Id, "day", default);
     Check(exported.ContentType.StartsWith("text/csv") && exported.FileContents.Take(3).SequenceEqual(new byte[] {239,187,191}) && Encoding.UTF8.GetString(exported.FileContents).Contains("370000"), "CSV exports actual scoped totals with UTF8 BOM");
+    var invalidRequest = new DefaultHttpContext(); invalidRequest.Request.QueryString = new QueryString("?from=&to=2035-02-01");
+    var invalidController = new ReportsController(db) { ControllerContext = new ControllerContext { HttpContext = invalidRequest } };
+    var invalidPage = (PaymentReportPageModel)((ViewResult)await invalidController.Index(null, last, null, null, "day", default)).Model!;
+    Check(invalidPage.Error is not null && invalidPage.Report is null && await invalidController.Export(null, last, null, null, "day", default) is BadRequestObjectResult, "page and CSV share raw-query validation");
+    Check(await new AdminHomeController(db).Index(365) is BadRequestObjectResult, "overview rejects unsupported range before querying");
     var overview = await OverviewReader.ReadAsync(db, 7, asOf: now);
     Check(overview.TodayRevenue - baseline.TodayRevenue == 360000, "overview today cash matches report-day semantics");
     Check(overview.TodayPlayingBookings - baseline.TodayPlayingBookings == 2 && overview.TodayBookedHours - baseline.TodayBookedHours == 3, "overview play-date totals match schedule");
@@ -106,6 +123,12 @@ try {
     var attentionResult = (ViewResult)await new AdminBookingsController(db).Index(null, court.Id, null, false, null, null, default, "cancelled-paid");
     var attentionRows = ((AdminBookingsIndexViewModel)attentionResult.Model!).Bookings;
     Check(attentionRows.Count == 1 && attentionRows.Single().Id == c.Id && attentionRows.Single().PaidAmount == 50000, "booking drill-down returns matching rows and all payments in a bulk projection");
+    Pay(c, 7000, "cash", bounds.Start.AddHours(10)); await db.SaveChangesAsync();
+    var repeatedCancelled = await AnalyticsReader.ReadAsync(db, scope, asOf: now);
+    Check(repeatedCancelled.CancelledPaidBookings == 1 && repeatedCancelled.CancelledReceivedAmount == 37000 && repeatedCancelled.Totals.ReceivedAmount == 377000, "one cancelled booking with receipts on multiple days and methods is counted once");
+    Pay(g, 100000, "cash", bounds.Start.AddHours(12)); await db.SaveChangesAsync();
+    var overpaid = await AnalyticsReader.ReadAsync(db, scope, asOf: now);
+    Check(overpaid.Totals.RemainingAmount == 0 && overpaid.Totals.ReceivedAmount == 477000, "legacy excess payment never creates a negative remaining balance or disappears from cash");
     Check(await db.Bookings.Where(x => x.Id == c.Id).Select(x => x.Status).SingleAsync() == "cancelled", "readers do not mutate booking status");
 } finally { await transaction.RollbackAsync(); Console.WriteLine("Rolled back all analytics SQL fixtures."); }
 Console.WriteLine($"{checks} analytics checks passed.");

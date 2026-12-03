@@ -50,3 +50,13 @@ Không thêm hoàn tiền, chi phí/lợi nhuận, OTP hoặc chat. Số liệu 
 - `Controllers/ReportsController.cs`: kiểm tra tham số, cùng bộ lọc cho trang và CSV; `[Authorize]` bảo vệ cả hai.
 - `Views/AdminHome/Index.cshtml`, `Views/Reports/Index.cshtml`, `Views/Shared/_CashTrend.cshtml`: bố cục và hiển thị. `wwwroot/js/reports.js` kiểm tra form phía khách; controller vẫn kiểm tra lại ở server.
 - `tests/SportCourt.Analytics.Checks`: bộ kiểm thử có thể chạy lại, xem README gốc để cấu hình kết nối cục bộ an toàn.
+
+
+## Rà soát validation và thiết kế lần hai
+
+- Form kiểm tra khi nhập, không tự đổi ngày người dùng đã chọn. Xóa ngày bắt đầu trả lại giới hạn ngày kết thúc ban đầu; chặn thiếu ngày, ngày ngược và quá 366 ngày. Khi quay về đúng bộ lọc đã áp dụng, CSV mở lại; khi thay đổi, CSV tạm vô hiệu để tránh tải nhầm kỳ cũ.
+- Server kiểm tra ngày ISO có thật, giá trị trống được truyền rõ ràng, tham số lặp, ID không dương/vượt giới hạn và nhóm ngày/tháng. Cùng quy tắc cho trang/CSV. Tổng quan chỉ nhận 7 hoặc 14 ngày. Bỏ trống môn/sân trong form vẫn nghĩa là tất cả. Không cấm kỳ tương lai vì báo cáo còn có lịch chơi sắp tới.
+- Số đơn hủy có tiền và số tiền của nhóm này lấy từ cùng tập kết quả; một đơn có nhiều khoản nhận qua nhiều ngày/phương thức chỉ tính một đơn. Tổng quan cũng lấy số lượng/số tiền đơn hủy từ cùng kết quả. Các phần khác vẫn là nhiều truy vấn đọc hiện tại, không tuyên bố là snapshot giao dịch đồng thời.
+- Nhãn “Đơn đang giữ chỗ” bao gồm thời gian khách chờ cọc và 5 phút dự phòng xác nhận. Lịch pending hiển thị “Đang giữ chỗ”, không gọi là đang chơi. Tách rõ 6 đơn gần nhất toàn thời gian với thống kê đơn tạo trong 7/14 ngày.
+- Thiết kế lại đầu trang, thẻ số liệu, bộ lọc, vùng cảnh báo và biểu đồ; có trục tiền, tổng thu/trung bình ngày, trạng thái trống, sáng/tối và bố cục điện thoại. Giữ nguyên CSS chống giật và sidebar.
+- Kiểm tra lần hai: 51 analytics (unit và SQL có rollback), 57 HTTP, 27 kiểm tra đặt sân và 33 SQL hồi quy. Kiểm tra trình duyệt các trường hợp xóa/đảo ngày, 366/367 ngày, đổi môn khi đã chọn sân, khóa/mở lại CSV, desktop/mobile và sáng/tối.
