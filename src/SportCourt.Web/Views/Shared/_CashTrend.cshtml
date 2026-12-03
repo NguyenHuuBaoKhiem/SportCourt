@@ -1,0 +1,45 @@
+@model SportCourt.Web.Models.Reports.AnalyticsReport
+@using SportCourt.Web.Models.Reports
+@using System.Globalization
+@{
+    var monthlyChart = Model.Scope.Group == "month" || Model.Periods.Count > 31;
+    var points = monthlyChart ? Model.Periods.GroupBy(p => new DateOnly(p.Date.Year, p.Date.Month, 1))
+        .Select(g => new CashPeriod(g.Key, g.Sum(p => p.Amount), g.Sum(p => p.CancelledAmount), g.Sum(p => p.Transactions))).ToList() : Model.Periods.ToList();
+    var max = points.Max(p => p.Amount);
+    var days = Model.Scope.To.DayNumber - Model.Scope.From.DayNumber + 1;
+    var average = Model.Totals.ReceivedAmount / days;
+    string Height(decimal amount) => max == 0 ? "0" : (amount * 100m / max).ToString("0.####", CultureInfo.InvariantCulture);
+    string Axis(decimal amount) => amount >= 1000000000m ? $"{amount / 1000000000m:0.#} tỷ"
+        : amount >= 1000000m ? $"{amount / 1000000m:0.#} triệu"
+        : amount >= 1000m ? $"{amount / 1000m:0.#} nghìn" : amount.ToString("0.#");
+}
+<div class="analytics-chart-summary">
+    <div><span>Thực thu trong kỳ</span><strong>@AdminUi.Money(Model.Totals.ReceivedAmount)</strong></div>
+    <div><span>Trung bình mỗi ngày</span><strong>@AdminUi.Money(decimal.Round(average, 0))</strong></div>
+</div>
+@if (max == 0)
+{
+    <div class="analytics-empty"><span class="analytics-empty-icon"><i class="ph-light ph-chart-bar" aria-hidden="true"></i></span><strong>Chưa có khoản thu trong kỳ</strong><p>Chọn một khoảng ngày khác để xem hoạt động đã ghi nhận.</p></div>
+}
+else
+{
+    <ul class="admin-legend"><li><span class="admin-legend-dot mint"></span>Tiền thực thu</li><li><span class="admin-legend-dot lavender"></span>Trong đó: đơn đã hủy</li></ul>
+    <div class="analytics-chart-frame">
+        <div class="analytics-y-axis" aria-hidden="true"><span>@Axis(max)</span><span>@Axis(max / 2)</span><span>0</span></div>
+        <div class="analytics-cash-chart" role="region" tabindex="0" aria-label="Biểu đồ tiền đã thu theo kỳ, VND">
+            <div class="analytics-cash-columns" style="--cash-points:@points.Count; min-width:@(points.Count * 42)px">
+                @foreach (var point in points)
+                {
+                    var label = point.Date.ToString(monthlyChart ? "MM/yyyy" : "dd/MM", CultureInfo.InvariantCulture);
+                    var description = $"{label}: thực thu {AdminUi.Money(point.Amount)}, trong đó đơn đã hủy {AdminUi.Money(point.CancelledAmount)}, {point.Transactions} khoản thu";
+                    <div class="analytics-cash-point" role="img" tabindex="0" aria-label="@description" title="@description">
+                        <span class="analytics-cash-focus-value" aria-hidden="true">@AdminUi.Money(point.Amount)</span>
+                        <div class="analytics-cash-track" aria-hidden="true"><span class="analytics-cash-bar" style="height:@Height(point.Amount)%"></span><span class="analytics-cancelled-bar" style="height:@Height(point.CancelledAmount)%"></span></div>
+                        <span class="analytics-cash-label" aria-hidden="true">@label</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <p class="analytics-chart-note">Đơn vị VND · @(monthlyChart ? "Biểu đồ gộp theo tháng; bảng chi tiết giữ kỳ đã chọn." : "Di chuột hoặc dùng Tab chọn cột để xem giá trị.")</p>
+}

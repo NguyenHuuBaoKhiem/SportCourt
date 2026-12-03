@@ -15,6 +15,9 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
     public DbSet<CourtOpeningHour> CourtOpeningHours => Set<CourtOpeningHour>();
     public DbSet<CourtImage> CourtImages => Set<CourtImage>();
     public DbSet<VnpayPaymentAttempt> VnpayPaymentAttempts => Set<VnpayPaymentAttempt>();
+    // Legacy chat storage is retained for migration compatibility; no application routes use it.
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +121,35 @@ public class SportCourtDbContext(DbContextOptions<SportCourtDbContext> options) 
             e.HasIndex(x => x.PaymentId).IsUnique().HasFilter("[PaymentId] IS NOT NULL");
             e.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<ChatConversation>(e =>
+        {
+            e.ToTable("ChatConversations", "dbo", table =>
+            {
+                table.HasCheckConstraint("CK_ChatConversations_Contact", "([GuestName] IS NULL AND [GuestPhone] IS NULL) OR ([GuestName] IS NOT NULL AND [GuestPhone] IS NOT NULL AND LEN([GuestName]) >= 2 AND LEN([GuestPhone]) = 10 AND [GuestPhone] LIKE '0[35789]%' AND [GuestPhone] NOT LIKE '%[^0-9]%')");
+                table.HasCheckConstraint("CK_ChatConversations_Resolution", "([ResolvedAt] IS NULL AND [ResolvedByStaffUserId] IS NULL) OR ([ResolvedAt] IS NOT NULL AND [ResolvedByStaffUserId] IS NOT NULL)");
+            });
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.GuestName).HasMaxLength(120);
+            e.Property(x => x.GuestPhone).HasMaxLength(11);
+            e.Property(x => x.ResolvedAt).HasPrecision(3);
+            e.HasIndex(x => x.GuestPhone);
+            e.HasOne<StaffUser>().WithMany().HasForeignKey(x => x.ResolvedByStaffUserId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.CreatedAt).HasPrecision(3);
+            e.Property(x => x.UpdatedAt).HasPrecision(3);
+            e.HasIndex(x => x.UpdatedAt);
+        });
+        modelBuilder.Entity<ChatMessage>(e =>
+        {
+            e.ToTable("ChatMessages", "dbo");
+            e.Property(x => x.Content).HasMaxLength(1000);
+            e.Property(x => x.SenderName).HasMaxLength(120);
+            e.Property(x => x.SentAt).HasPrecision(3);
+            e.HasOne<ChatConversation>().WithMany().HasForeignKey(x => x.ConversationId);
+            e.HasOne<StaffUser>().WithMany().HasForeignKey(x => x.StaffUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x => new { x.ConversationId, x.ClientMessageId }).IsUnique();
+            e.HasIndex(x => new { x.ConversationId, x.Id });
         });
 
         modelBuilder.Entity<Sport>().HasData(

@@ -1,6 +1,6 @@
 # Database SportCourt
 
-Dự án dùng SQL Server Express trong Docker và Entity Framework Core Migrations. **Migrations là nguồn cập nhật schema từ bây giờ.** Migration đầu tiên tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng thứ 10 để theo dõi các lần thử thanh toán cọc thể thao: bóng đá, bóng chuyền, bóng rổ, pickleball, cầu lông.
+Dự án dùng SQL Server Express trong Docker và Entity Framework Core Migrations. **Migrations là nguồn cập nhật schema từ bây giờ.** Migration đầu tiên tạo 9 bảng và seed 5 môn; migration `AddVnpayDeposit` bổ sung bảng thứ 10 để theo dõi các lần thử thanh toán cọc; `AddSupportChat` thêm 2 bảng chat. Schema có 10 bảng đang dùng và 2 bảng lịch sử chat đã ngừng sử dụng, ngoài bảng lịch sử migration. Năm môn gồm bóng đá, bóng chuyền, bóng rổ, pickleball, cầu lông.
 
 ## Chạy trên máy mới
 
@@ -10,7 +10,7 @@ Cài Docker Desktop (Linux containers), Visual Studio Community với workload *
 2. Sao chép `src/SportCourt.Web/appsettings.Local.example.json` thành `src/SportCourt.Web/appsettings.Local.json`; điền cùng mật khẩu. Hai file thật được Git bỏ qua.
 3. Chạy `docker compose up -d` và đợi SQL Server sẵn sàng (`docker compose ps`).
 4. Chạy `dotnet tool restore`.
-5. Chạy `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. EF sẽ tạo database `SportCourtManager`, 10 bảng, lịch sử migration và seed 5 môn.
+5. Chạy `dotnet ef database update --project src/SportCourt.Web/SportCourt.Web.csproj --startup-project src/SportCourt.Web/SportCourt.Web.csproj`. EF sẽ tạo database `SportCourtManager`, 10 bảng đang dùng, 2 bảng lịch sử chat, lịch sử migration và seed 5 môn.
 6. Mở `SportCourt.slnx` trong Visual Studio, chọn `SportCourt.Web` làm Startup Project và bấm F5. Trang chủ hiện 5 môn là kết nối hoạt động.
 
 Có thể chạy web từ terminal bằng `dotnet run --project src/SportCourt.Web/SportCourt.Web.csproj`. Nếu Visual Studio báo chưa kết nối được, kiểm tra Docker đang chạy, cổng `127.0.0.1,14333` và mật khẩu trong hai file cục bộ. Không commit mật khẩu.
@@ -73,3 +73,11 @@ Chạy lại lệnh EF database update khi lấy code mới. Các migration AddF
 Khách có 15 phút để bắt đầu và hoàn tất thao tác thanh toán. Trong 5 phút dự phòng tiếp theo, web khóa nút bắt đầu cọc mới và tiếp tục giữ ô để xử lý phản hồi IPN. Hết 20 phút, đơn chưa thu cọc sẽ được hủy trong lần quét kế tiếp. Thời điểm hết hạn gửi đến trang VNPay theo mốc 15 phút, còn ExpiresAt của lần thử lưu mốc 20 phút để xác thực phản hồi.
 
 Bộ kiểm tra SQL chạy bằng lệnh dotnet run --project tests/SportCourt.Bookings.Checks/SportCourt.Bookings.Checks.csproj -c Release -- --sql khi biến môi trường SPORTCOURT_TEST_CONNECTION trỏ tới SportCourtManager tại 127.0.0.1,14333. Các ca tạo dữ liệu giả lập có đánh dấu riêng và dọn dữ liệu đó sau khi chạy. Chuỗi kết nối chỉ đặt cục bộ.
+
+## Bảng lịch sử của chức năng chat đã gỡ
+
+Chat khách–nhân viên đã được bỏ khỏi dự án. Web không còn giao diện, controller, hub, dịch vụ hoặc tác vụ đọc/ghi chat. SignalR cập nhật lịch sân không bị thay đổi.
+
+Giữ các migration `AddSupportChat`, `AddChatGuestContact`, `RestrictChatPhoneToTenDigits`, snapshot và mapping hai bảng `ChatConversations`/`ChatMessages` để các database đã nâng cấp không bị mất dữ liệu hoặc gặp lệch lịch sử migration. Máy mới chạy chuỗi migration hiện tại vẫn tạo hai bảng này, nhưng ứng dụng không sử dụng chúng. Tổng schema là 12 bảng: 10 bảng hoạt động và 2 bảng lưu lịch sử chat.
+
+Không rollback các migration này hoặc tự chạy DROP TABLE. Việc xóa hẳn dữ liệu chat cần quyết định riêng và migration có kiểm tra/sao lưu phù hợp. Lần gỡ chức năng này không thay đổi schema, không xóa tin nhắn hoặc dữ liệu đặt sân/thanh toán.

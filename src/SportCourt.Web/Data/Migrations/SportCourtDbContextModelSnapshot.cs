@@ -79,6 +79,99 @@ namespace SportCourt.Web.Data.Migrations
                     b.ToTable("Bookings", "dbo");
                 });
 
+            modelBuilder.Entity("SportCourt.Web.Models.ChatConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetimeoffset(3)");
+
+                    b.Property<string>("GuestName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("GuestPhone")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
+                    b.Property<int>("GuestReadMessageId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetimeoffset(3)");
+
+                    b.Property<int?>("ResolvedByStaffUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StaffReadMessageId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetimeoffset(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestPhone");
+
+                    b.HasIndex("ResolvedByStaffUserId");
+
+                    b.HasIndex("UpdatedAt");
+
+                    b.ToTable("ChatConversations", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_ChatConversations_Contact", "([GuestName] IS NULL AND [GuestPhone] IS NULL) OR ([GuestName] IS NOT NULL AND [GuestPhone] IS NOT NULL AND LEN([GuestName]) >= 2 AND LEN([GuestPhone]) = 10 AND [GuestPhone] LIKE '0[35789]%' AND [GuestPhone] NOT LIKE '%[^0-9]%')");
+
+                            t.HasCheckConstraint("CK_ChatConversations_Resolution", "([ResolvedAt] IS NULL AND [ResolvedByStaffUserId] IS NULL) OR ([ResolvedAt] IS NOT NULL AND [ResolvedByStaffUserId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("SportCourt.Web.Models.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("ClientMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SenderName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetimeoffset(3)");
+
+                    b.Property<int?>("StaffUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffUserId");
+
+                    b.HasIndex("ConversationId", "ClientMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.ToTable("ChatMessages", "dbo");
+                });
+
             modelBuilder.Entity("SportCourt.Web.Models.Court", b =>
                 {
                     b.Property<int>("Id")
@@ -481,6 +574,28 @@ namespace SportCourt.Web.Data.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SportCourt.Web.Models.ChatConversation", b =>
+                {
+                    b.HasOne("SportCourt.Web.Models.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedByStaffUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SportCourt.Web.Models.ChatMessage", b =>
+                {
+                    b.HasOne("SportCourt.Web.Models.ChatConversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SportCourt.Web.Models.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("StaffUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("SportCourt.Web.Models.Court", b =>

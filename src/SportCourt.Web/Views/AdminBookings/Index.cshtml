@@ -3,6 +3,8 @@
     Layout = "_AdminLayout";
     var query = Context.Request.Query;
     var unpaid = bool.TryParse(query["unpaid"], out var onlyUnpaid) && onlyUnpaid;
+    var attention = query["attention"].ToString();
+    var attentionLabel = SportCourt.Web.Services.Reports.BookingAttention.Label(attention);
     var search = query["q"].ToString();
     var filterCreated = DateOnly.TryParseExact(query["created"], "yyyy-MM-dd", out var created);
     var vietnam = TimeSpan.FromHours(7);
@@ -19,7 +21,11 @@
 <div class="admin-page-heading">
     <div>
         <h1>@ViewData["Title"]</h1>
-        @if (filterCreated)
+        @if (attentionLabel is not null)
+        {
+            <p>@attentionLabel · Trạng thái hiện tại, làm mới để đối chiếu.</p>
+        }
+        else if (filterCreated)
         {
             <p>Ngày tạo đơn @created.ToString("dd/MM/yyyy")</p>
         }
@@ -32,6 +38,7 @@
 
 <section class="admin-table-card" data-admin-table aria-label="Danh sách đơn đặt sân">
     <form asp-action="Index" method="get" class="admin-toolbar">
+        @if (attentionLabel is not null) { <input type="hidden" name="attention" value="@attention" /> }
         @if (unpaid)
         {
             <input type="hidden" name="unpaid" value="true" />

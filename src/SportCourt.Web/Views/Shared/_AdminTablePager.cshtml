@@ -1,12 +1,12 @@
 @model int
 <footer class="admin-pagination">
-    <span data-admin-count aria-live="polite">@Model kết quả</span>
+    <span data-admin-count aria-live="polite">@(Model > 0 ? $"1–{Math.Min(10, Model)} / {Model}" : "0 kết quả")</span>
     <nav aria-label="Phân trang">
         <button type="button" class="admin-icon-button" data-admin-prev disabled aria-label="Trang trước">
             <i class="ph-light ph-caret-left" aria-hidden="true"></i>
         </button>
-        <span data-admin-page>1 / 1</span>
-        <button type="button" class="admin-icon-button" data-admin-next disabled aria-label="Trang sau">
+        <span data-admin-page>1 / @Math.Max(1, (int)Math.Ceiling(Model / 10.0))</span>
+        <button type="button" class="admin-icon-button" data-admin-next disabled="@(Model <= 10)" aria-label="Trang sau">
             <i class="ph-light ph-caret-right" aria-hidden="true"></i>
         </button>
     </nav>

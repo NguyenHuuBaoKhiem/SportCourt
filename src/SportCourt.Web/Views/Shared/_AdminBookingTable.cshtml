@@ -1,6 +1,7 @@
 @model IReadOnlyList<BookingSummaryViewModel>
 @{
     var searchable = ViewData["BookingSearch"] is true;
+    var rowIndex = 0;
 }
 <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng đơn đặt sân">
     <table class="table admin-table">
@@ -19,7 +20,7 @@
         <tbody>
             @foreach (var booking in Model)
             {
-                <tr data-admin-row="@(searchable ? $"{booking.BookingCode} {booking.CustomerName} {booking.Phone}" : null)">
+                <tr hidden="@(searchable && rowIndex++ >= 10)" data-admin-row="@(searchable ? $"{booking.BookingCode} {booking.CustomerName} {booking.Phone}" : null)">
                     <td><a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@booking.Id" data-admin-panel>@booking.BookingCode</a></td>
                     <td>@booking.CustomerName</td>
                     <td>@booking.CourtName</td>
