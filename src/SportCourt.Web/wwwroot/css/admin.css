@@ -133,8 +133,7 @@
 .admin-topbar-start, .admin-topbar-actions, .admin-breadcrumb { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .admin-topbar-actions { gap: 6px; flex-shrink: 0; }
 .admin-breadcrumb { gap: 8px; font-size: 13px; }
-.admin-breadcrumb a { text-decoration: none; color: var(--admin-muted); white-space: nowrap; }
-.admin-breadcrumb a:hover { text-decoration: underline; }
+.admin-breadcrumb .admin-breadcrumb-root { color: var(--admin-muted); font-weight: 400; flex-shrink: 0; }
 .admin-breadcrumb i.ph-light { color: var(--admin-muted); font-size: 13px; }
 .admin-breadcrumb span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
 .admin-icon-button {
@@ -336,7 +335,7 @@ body.admin:has(dialog[open]) { overflow: hidden; }
     .admin-kpi strong { font-size: 21px; }
     .admin-quick-trigger { min-width: 0; height: 34px; margin: 0; }
     .admin-quick-trigger :is(span, kbd) { display: none; }
-    .admin-breadcrumb :is(a, i) { display: none; }
+    .admin-breadcrumb :is(.admin-breadcrumb-root, i) { display: none; }
     .admin-topbar-start, .admin-topbar-actions { gap: 3px; }
     .admin-topbar { height: 57px; }
     .admin-panel { width: 100%; border: 0 !important; border-radius: 0; }
