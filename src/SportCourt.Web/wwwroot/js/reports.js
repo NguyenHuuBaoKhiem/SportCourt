@@ -32,6 +32,7 @@
             const [start, end] = range(key);
             if (from.value === start && to.value === end) { preset.value = key; break; }
         }
+        preset.dispatchEvent(new Event('report-select-sync'));
     }
     function validate(showMissing = false) {
         const start = date(from.value), end = date(to.value);
@@ -69,6 +70,7 @@
             option.disabled = excluded; option.hidden = excluded;
         }
         if (court.selectedOptions[0]?.disabled) court.value = '';
+        court.dispatchEvent(new Event('report-select-sync'));
     }
     preset.addEventListener('change', () => {
         if (preset.value !== 'custom') [from.value, to.value] = range(preset.value);

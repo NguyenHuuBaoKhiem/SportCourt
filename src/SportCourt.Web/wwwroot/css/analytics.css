@@ -142,3 +142,23 @@
     .analytics-chart-frame { grid-template-columns: 55px minmax(0, 1fr); gap: 7px; }
     .analytics-cash-track, .analytics-y-axis { height: 150px; }
 }
+
+/* The native selects remain the source of form values; these controls style their presentation. */
+.report-select { width: 100%; min-width: 0; }
+.report-select-trigger { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--analytics-card); color: var(--admin-text); text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+.report-select-trigger:hover { border-color: #9caec0; background: var(--analytics-tint); }
+.report-select.is-open .report-select-trigger { border-color: var(--admin-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-focus) 14%, transparent); }
+.report-select-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.report-select-value { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.report-select-chevron { flex: none; display: block; width: 7px; height: 7px; border: solid var(--admin-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 3px 0 0; }
+.report-select.is-open .report-select-chevron { transform: rotate(225deg); margin-top: 4px; }
+.report-select-menu { position: fixed; z-index: 1200; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 6px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-bg); color: var(--admin-text); box-shadow: 0 12px 35px #142c4126, 0 2px 6px #142c410d; font: 400 13px/1.5 "Inter Variable", system-ui, sans-serif; scrollbar-width: thin; }
+.report-select-menu[hidden] { display: none; }
+.report-select-option { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 11px; border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
+.report-select-option > span { min-width: 0; }
+.report-select-check { display: block; opacity: 0; flex: none; width: 6px; height: 11px; border: solid var(--admin-focus); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -3px 4px 0 0; }
+.report-select-option[aria-selected="true"] { background: var(--admin-blue-card); font-weight: 600; }
+.report-select-option[aria-selected="true"] .report-select-check { opacity: 1; }
+.report-select-option.is-active, .report-select-option:not([aria-disabled="true"]):hover { background: var(--admin-hover); outline: 1px solid var(--admin-border); outline-offset: -1px; }
+.report-select-option[aria-selected="true"].is-active { background: var(--admin-blue-card); }
+.report-select-option[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
