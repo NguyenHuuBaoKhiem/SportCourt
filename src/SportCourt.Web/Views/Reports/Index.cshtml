@@ -1,144 +1,77 @@
 @model SportCourt.Web.Models.Reports.PaymentReportPageModel
+@using System.Globalization
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Báo cáo";
+    var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
 }
-<div class="admin-page-heading">
-    <div><h1>Báo cáo</h1><p>Đơn đặt sân và khoản thu theo ngày, giờ Việt Nam (UTC+7).</p></div>
-</div>
-
-<section class="admin-table-card mb-3" aria-label="Bộ lọc báo cáo">
-    <form asp-controller="Reports" asp-action="Index" method="get" class="admin-toolbar" id="report-filter-form">
-        <div class="admin-filter">
-            <label for="from" class="form-label">Từ ngày</label>
-            <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" min="0001-01-02" max="9999-12-30" aria-describedby="report-date-help" required />
-        </div>
-        <div class="admin-filter">
-            <label for="to" class="form-label">Đến ngày</label>
-            <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" min="@Model.From.ToString("yyyy-MM-dd")" aria-describedby="report-date-help report-date-error" required />
-        </div>
-        <button type="submit" class="btn btn-primary"><i class="ph-light ph-funnel-simple" aria-hidden="true"></i>Xem báo cáo</button>
-        <p id="report-date-help" class="small text-muted mb-0 w-100">Ngày kết thúc phải từ ngày bắt đầu trở đi; khoảng báo cáo tối đa 366 ngày.</p>
-        <p id="report-date-error" class="small text-danger mb-0 w-100" role="alert" hidden></p>
-        <p id="report-date-changed" class="small text-muted mb-0 w-100" role="status" hidden>Bạn đã đổi khoảng ngày. Bấm “Xem báo cáo” để cập nhật số liệu.</p>
-    </form>
-</section>
-
-@if (!string.IsNullOrWhiteSpace(Model.Error))
+<div class="admin-page-heading"><div><h1>Báo cáo &amp; thống kê</h1><p>Tiền thực nhận, đơn đặt sân và giờ chơi · Giờ Việt Nam (UTC+7).</p></div>
+@if (Model.Report is not null) { <a asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-sportId="@Model.SportId" asp-route-courtId="@Model.CourtId" asp-route-group="@Model.Group" class="btn btn-primary">Tải CSV</a> }</div>
+<section class="admin-table-card mb-3" aria-label="Bộ lọc báo cáo"><form asp-action="Index" method="get" class="admin-toolbar analytics-filter" id="report-filter-form" data-today="@today.ToString("yyyy-MM-dd")">
+    <div class="admin-filter"><label for="report-preset" class="form-label">Kỳ nhanh</label><select id="report-preset" class="form-select"><option value="custom">Tùy chọn</option><option value="today">Hôm nay</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option><option value="month">Tháng này</option><option value="previous">Tháng trước</option></select></div>
+    <div class="admin-filter"><label for="from" class="form-label">Từ ngày</label><input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" min="0001-01-02" max="9999-12-30" required /></div>
+    <div class="admin-filter"><label for="to" class="form-label">Đến ngày</label><input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" min="@Model.From.ToString("yyyy-MM-dd")" max="9999-12-30" aria-describedby="report-date-help report-date-error" required /></div>
+    <div class="admin-filter"><label for="report-sport" class="form-label">Môn thể thao</label><select id="report-sport" name="sportId" class="form-select"><option value="">Tất cả môn</option>@foreach (var sport in Model.Sports) { <option value="@sport.Id" selected="@(sport.Id == Model.SportId)">@sport.Name</option> }</select></div>
+    <div class="admin-filter"><label for="report-court" class="form-label">Sân</label><select id="report-court" name="courtId" class="form-select"><option value="">Tất cả sân</option>@foreach (var court in Model.Courts) { <option value="@court.Id" data-sport-id="@court.SportId" hidden="@(Model.SportId.HasValue && court.SportId != Model.SportId)" disabled="@(Model.SportId.HasValue && court.SportId != Model.SportId)" selected="@(court.Id == Model.CourtId)">@court.Name</option> }</select></div>
+    <div class="admin-filter"><label for="report-group" class="form-label">Tổng hợp thu</label><select id="report-group" name="group" class="form-select"><option value="day" selected="@(Model.Group == "day")">Theo ngày</option><option value="month" selected="@(Model.Group == "month")">Theo tháng</option></select></div>
+    <button type="submit" class="btn btn-primary">Áp dụng</button><a asp-action="Index" class="btn btn-outline-secondary">Đặt lại</a>
+    <p id="report-date-help" class="small text-muted mb-0 w-100">Bao gồm cả ngày đầu và ngày cuối; tối đa 366 ngày. Bộ lọc môn/sân áp dụng cho toàn bộ số liệu và file CSV.</p>
+    <p id="report-date-error" class="small text-danger mb-0 w-100" role="alert" hidden></p><p id="report-date-changed" class="small text-muted mb-0 w-100" role="status" hidden>Bộ lọc đã thay đổi. Bấm “Áp dụng” để cập nhật số liệu và file xuất.</p>
+</form></section>
+@if (Model.Error is not null) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
+else if (Model.Report is { } report)
 {
-    <div class="alert alert-danger" role="alert">@Model.Error</div>
-}
-else if (Model.Totals is { } totals)
-{
-    var counts = new[] { ("pending", totals.PendingBookings), ("confirmed", totals.ConfirmedBookings),
-        ("completed", totals.CompletedBookings), ("cancelled", totals.CancelledBookings) };
-    var amounts = new[]
-    {
-        ("Đã thu trong kỳ", totals.ReceivedAmount),
-        ("Cọc VNPay", totals.VnpayReceivedAmount),
-        ("Cọc VNPay của đơn đã hủy cần đối soát", totals.CancelledBookingVnpayAmount),
-        ("Tiền mặt hoặc chuyển khoản", totals.OtherReceivedAmount),
-        ("Còn phải thu của đơn hợp lệ trong kỳ", totals.RemainingAmount)
-    };
-    <section class="admin-kpis" aria-label="Chỉ số thanh toán">
-        <article class="admin-kpi">
-            <div class="admin-kpi-header">Đã thu trong kỳ <i class="ph-light ph-wallet" aria-hidden="true"></i></div>
-            <strong>@AdminUi.Money(totals.ReceivedAmount)</strong><small>Theo ngày ghi nhận tiền</small>
-        </article>
-        <article class="admin-kpi">
-            <div class="admin-kpi-header">Còn phải thu <i class="ph-light ph-hourglass" aria-hidden="true"></i></div>
-            <strong>@AdminUi.Money(totals.RemainingAmount)</strong><small>Đơn hợp lệ trong kỳ</small>
-        </article>
-        <article class="admin-kpi">
-            <div class="admin-kpi-header">Cọc VNPay <i class="ph-light ph-credit-card" aria-hidden="true"></i></div>
-            <strong>@AdminUi.Money(totals.VnpayReceivedAmount)</strong><small>Theo ngày ghi nhận tiền</small>
-        </article>
-        <article class="admin-kpi">
-            <div class="admin-kpi-header">Đơn trong kỳ <i class="ph-light ph-clipboard-text" aria-hidden="true"></i></div>
-            <strong>@counts.Sum(row => row.Item2)</strong><small>Theo ngày tạo đơn</small>
-        </article>
+    var totals = report.Totals;
+    var counts = new[] { ("pending", totals.PendingBookings), ("confirmed", totals.ConfirmedBookings), ("completed", totals.CompletedBookings), ("cancelled", totals.CancelledBookings) };
+    <p class="analytics-updated">@Model.From.ToString("dd/MM/yyyy") – @Model.To.ToString("dd/MM/yyyy") · <strong>@Model.ScopeLabel</strong> · Cập nhật @report.UpdatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm:ss dd/MM/yyyy")</p>
+    <section class="admin-kpis" aria-label="Chỉ số báo cáo">
+        <article class="admin-kpi"><div class="admin-kpi-header">Tiền thực thu <i class="ph-light ph-wallet" aria-hidden="true"></i></div><strong>@AdminUi.Money(totals.ReceivedAmount)</strong><small>@report.ReceivedTransactions khoản thu theo ngày nhận tiền</small></article>
+        <article class="admin-kpi"><div class="admin-kpi-header">Còn phải thu hiện tại <i class="ph-light ph-hourglass" aria-hidden="true"></i></div><strong>@AdminUi.Money(totals.RemainingAmount)</strong><small>Đơn xác nhận/hoàn thành được tạo trong kỳ</small></article>
+        <article class="admin-kpi"><div class="admin-kpi-header">Đơn được tạo <i class="ph-light ph-clipboard-text" aria-hidden="true"></i></div><strong>@report.CreatedBookings</strong><small>Theo ngày tạo · Trạng thái hiện tại</small></article>
+        <article class="admin-kpi"><div class="admin-kpi-header">Giờ sân đã đặt <i class="ph-light ph-tennis-ball" aria-hidden="true"></i></div><strong>@report.BookedHours.ToString("0.#") giờ</strong><small>Đơn xác nhận/hoàn thành theo ngày bắt đầu chơi</small></article>
     </section>
-
-    <div class="admin-insights admin-report-grid">
-        <section class="admin-table-card" aria-labelledby="amount-heading">
-            <header class="admin-section-heading"><h2 id="amount-heading">Chi tiết thanh toán</h2></header>
-            <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng chi tiết thanh toán">
-                <table class="table admin-table admin-detail-table">
-                    <thead><tr><th scope="col">Khoản tiền</th><th scope="col" class="text-end">Số tiền</th></tr></thead>
-                    <tbody>
-                        @foreach (var (label, value) in amounts)
-                        {
-                            <tr><th scope="row" class="fw-medium">@label</th><td class="admin-money text-end">@AdminUi.Money(value)</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-        <section class="admin-table-card" aria-labelledby="booking-status-heading">
-            <header class="admin-section-heading"><div><h2 id="booking-status-heading">Trạng thái đơn</h2><p>Theo ngày tạo đơn</p></div></header>
-            <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng trạng thái đơn">
-                <table class="table admin-table admin-detail-table">
-                    <thead><tr><th scope="col">Trạng thái</th><th scope="col" class="text-end">Số đơn</th></tr></thead>
-                    <tbody>
-                        @foreach (var (status, count) in counts)
-                        {
-                            <tr><td><span class="admin-status" data-status="@status">@AdminUi.Status(status)</span></td>
-                                <td class="text-end fw-semibold">@count</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
+    @if (report.CancelledPaidBookings > 0 || report.ExpiredPendingBookings > 0)
+    {
+        <div class="analytics-notice" role="note"><strong>Cần kiểm tra</strong>
+        @if (report.CancelledPaidBookings > 0) { <span>@report.CancelledPaidBookings đơn hiện đã hủy có khoản thu trong kỳ: @AdminUi.Money(report.CancelledReceivedAmount). Khoản này nằm trong tiền thực thu; chưa phải tiền đã hoàn.</span> }
+        @if (report.ExpiredPendingBookings > 0) { <span>@report.ExpiredPendingBookings đơn chờ cọc tạo trong kỳ đã quá hạn giữ chỗ 20 phút, chờ tác vụ đồng bộ.</span> }
+        </div>
+    }
+    <nav class="analytics-section-nav" aria-label="Nội dung báo cáo"><a href="#report-cash">Tiền đã thu</a><a href="#report-orders">Đơn đặt sân</a><a href="#report-courts">Theo sân</a><a href="#report-definitions">Cách tính</a></nav>
+    <div class="analytics-overview-grid" id="report-cash">
+        <section class="admin-surface"><header class="admin-section-heading"><div><h2>Xu hướng tiền đã thu</h2><p>Theo ngày ghi nhận thanh toán · Đơn vị VND</p></div></header><partial name="_CashTrend" model="report" /></section>
+        <section class="admin-surface"><header class="admin-section-heading"><div><h2>Phương thức thanh toán</h2><p>Tỷ trọng trong tổng tiền thực thu</p></div></header>
+        @if (report.Methods.Count == 0) { <p class="analytics-empty">Chưa có khoản thu trong kỳ.</p> }
+        <ul class="analytics-methods">@foreach (var method in report.Methods) {
+            var ratio = totals.ReceivedAmount == 0 ? 0 : method.Amount * 100m / totals.ReceivedAmount;
+            <li><div><strong>@method.Label</strong><span>@AdminUi.Money(method.Amount)</span></div><div class="analytics-meter" aria-hidden="true"><span style="width:@ratio.ToString("0.####", CultureInfo.InvariantCulture)%"></span></div><small>@method.Transactions khoản thu · @ratio.ToString("0.#")%</small></li>
+        }</ul><p class="analytics-chart-note">Cọc VNPay là một phần của tổng thực thu, không cộng thêm lần nữa. Không tính các lần thử thanh toán chưa ghi nhận tiền.</p></section>
     </div>
-    <p class="small text-muted">Tiền đã thu gồm khoản VNPay đến muộn của đơn đã hủy để phục vụ đối soát. Đơn đã hủy không tính vào số tiền còn phải thu.</p>
+    <section class="admin-table-card mb-3" data-admin-table aria-label="Tiền đã thu theo kỳ">
+        <header class="admin-section-heading"><div><h2>Chi tiết tiền thu theo @(Model.Group == "month" ? "tháng" : "ngày")</h2><p>Ngày không có khoản thu được ghi 0 để đối chiếu.</p></div></header>
+        <div class="admin-toolbar"><div class="admin-search-field"><label class="visually-hidden" for="report-period-search">Tìm kỳ thu</label><input id="report-period-search" class="form-control" type="search" data-admin-search placeholder="Tìm ngày hoặc tháng…" /></div></div>
+        <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng tiền thu theo kỳ"><table class="table admin-table"><thead><tr><th>Kỳ</th><th class="text-end">Thực thu</th><th class="text-end">Trong đó: đơn đã hủy</th><th class="text-end">Số khoản thu</th></tr></thead><tbody>
+        @for (var i = 0; i < report.Periods.Count; i++) { var p = report.Periods[i]; <tr data-admin-row="@report.PeriodLabel(p.Date)" hidden="@(i >= 10)"><td>@report.PeriodLabel(p.Date)</td><td class="admin-money text-end">@AdminUi.Money(p.Amount)</td><td class="admin-money text-end">@AdminUi.Money(p.CancelledAmount)</td><td class="text-end">@p.Transactions</td></tr> }
+        <tr class="admin-empty-row" data-admin-empty hidden><td colspan="4">Không có kỳ phù hợp.</td></tr>
+        </tbody><tfoot><tr><th>Tổng kỳ đã chọn</th><th class="admin-money text-end">@AdminUi.Money(totals.ReceivedAmount)</th><th class="admin-money text-end">@AdminUi.Money(report.CancelledReceivedAmount)</th><th class="text-end">@report.ReceivedTransactions</th></tr></tfoot></table></div><partial name="_AdminTablePager" model="report.Periods.Count" />
+    </section>
+    <div class="analytics-overview-grid" id="report-orders">
+        <section class="admin-table-card"><header class="admin-section-heading"><div><h2>Đơn theo ngày tạo</h2><p>Trạng thái hiện tại của @report.CreatedBookings đơn được tạo trong kỳ</p></div></header><div class="admin-table-wrap"><table class="table admin-table admin-detail-table"><thead><tr><th>Trạng thái</th><th class="text-end">Số đơn</th></tr></thead><tbody>@foreach (var (state, count) in counts) { <tr><td><span class="admin-status" data-status="@state">@AdminUi.Status(state)</span></td><td class="text-end">@count</td></tr> }</tbody></table></div></section>
+        <section class="admin-surface"><h2>Hiểu đúng số dư còn phải thu</h2><p class="analytics-explanation">@AdminUi.Money(totals.RemainingAmount) là số còn thiếu <strong>hiện tại</strong> của đơn đã xác nhận/hoàn thành được tạo trong khoảng đã chọn. Mọi khoản thanh toán của các đơn đó, kể cả ngoài kỳ, đều được trừ khi tính số dư.</p><p class="analytics-chart-note">Đơn chờ cọc và đơn đã hủy không tính vào số dư này. Không dùng chỉ số này làm số dư cuối kỳ kế toán.</p></section>
+    </div>
+    <section class="admin-table-card mb-3" id="report-courts" data-admin-table aria-label="Báo cáo theo sân">
+        <header class="admin-section-heading"><div><h2>Theo từng sân</h2><p>Ba mốc riêng: ngày tạo đơn · ngày thu tiền · ngày bắt đầu chơi</p></div></header>
+        <div class="admin-toolbar"><div class="admin-search-field"><label class="visually-hidden" for="report-court-search">Tìm dòng sân</label><input id="report-court-search" data-admin-search type="search" class="form-control" placeholder="Tìm sân hoặc môn…" /></div></div>
+        <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Bảng theo từng sân"><table class="table admin-table"><thead><tr><th>Sân</th><th class="text-end">Đơn tạo trong kỳ</th><th class="text-end">Tiền thu trong kỳ</th><th class="text-end">Đơn theo ngày chơi</th><th class="text-end">Giờ đã đặt</th></tr></thead><tbody>
+        @for (var i = 0; i < report.Courts.Count; i++) { var c = report.Courts[i]; <tr data-admin-row="@c.Name @c.Sport" hidden="@(i >= 10)"><td>@c.Name</td><td class="text-end">@c.CreatedBookings</td><td class="admin-money text-end">@AdminUi.Money(c.Received)</td><td class="text-end">@c.PlayedBookings</td><td class="text-end">@c.BookedHours.ToString("0.#")</td></tr> }
+        <tr class="admin-empty-row" data-admin-empty hidden="@(report.Courts.Count > 0)"><td colspan="5">Không có sân phù hợp.</td></tr></tbody></table></div><partial name="_AdminTablePager" model="report.Courts.Count" />
+    </section>
+    <details class="analytics-details admin-table-card" id="report-definitions"><summary>Cách tính và giới hạn số liệu</summary><div class="analytics-definition-body"><ul>
+        <li>Khoảng ngày bao gồm cả hai đầu theo UTC+7. Tổng thu tính theo ngày nhận tiền; một đơn có nhiều khoản thu được cộng từng khoản một lần.</li>
+        <li>Tiền trên đơn đã hủy vẫn là tiền đã nhận và cần đối soát. Dự án chưa có nghiệp vụ hoàn tiền/chi phí, nên không báo thu ròng, lợi nhuận hoặc tiền đã hoàn.</li>
+        <li>Trạng thái đơn là trạng thái hiện tại, không phải số lượt xác nhận/hủy phát sinh trong kỳ. Nhãn sân/môn là tên hiện tại.</li>
+        <li>Giờ sân chỉ tính đơn đã xác nhận/hoàn thành theo ngày bắt đầu chơi; không tính đơn chờ cọc/đã hủy. Không tính tỷ lệ lấp đầy lịch sử vì chưa lưu lịch sử hoạt động của từng sân.</li>
+        <li>Tổng thu và số đơn có thể khác kỳ vì ngày tạo đơn, ngày chơi và ngày thanh toán khác nhau. Số liệu cập nhật khi tải trang; các giao dịch ghi đồng thời có thể cần làm mới để đối chiếu.</li>
+    </ul></div></details>
 }
-
-@section Scripts {
-<script>
-    const reportForm = document.getElementById('report-filter-form');
-    const fromDate = document.getElementById('from');
-    const toDate = document.getElementById('to');
-    const dateError = document.getElementById('report-date-error');
-    const changedHint = document.getElementById('report-date-changed');
-    const initialFrom = fromDate.value;
-    const initialTo = toDate.value;
-
-    function maxReportDate(value) {
-        const [year, month, day] = value.split('-').map(Number);
-        const date = new Date(0);
-        date.setUTCFullYear(year, month - 1, day + 366);
-        return date.getUTCFullYear() > 9999 ? '9999-12-30' : date.toISOString().slice(0, 10);
-    }
-
-    function syncReportDates(adjustEnd = false) {
-        toDate.min = fromDate.value || '';
-        toDate.max = fromDate.value ? maxReportDate(fromDate.value) : '';
-        if (adjustEnd && toDate.value && fromDate.value && toDate.value < fromDate.value)
-            toDate.value = fromDate.value;
-        if (adjustEnd && toDate.value && toDate.max && toDate.value > toDate.max)
-            toDate.value = toDate.max;
-
-        let message = '';
-        if (fromDate.value && toDate.value && toDate.value < fromDate.value)
-            message = 'Ngày kết thúc không được trước ngày bắt đầu.';
-        else if (fromDate.value && toDate.value && toDate.max && toDate.value > toDate.max)
-            message = 'Khoảng báo cáo tối đa 366 ngày.';
-        toDate.setCustomValidity(message);
-        dateError.textContent = message;
-        dateError.hidden = !message;
-        toDate.setAttribute('aria-invalid', String(Boolean(message)));
-        changedHint.hidden = Boolean(message) || (fromDate.value === initialFrom && toDate.value === initialTo);
-    }
-
-    fromDate.addEventListener('input', () => syncReportDates(true));
-    toDate.addEventListener('input', () => syncReportDates());
-    reportForm.addEventListener('submit', event => {
-        syncReportDates();
-        if (!reportForm.checkValidity()) {
-            event.preventDefault();
-            reportForm.reportValidity();
-        }
-    });
-    syncReportDates();
-</script>
-}
+@section Scripts { <script src="~/js/reports.js" asp-append-version="true" defer></script> }

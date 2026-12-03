@@ -1,0 +1,111 @@
+using System.Text;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using SportCourt.Web.Controllers;
+using SportCourt.Web.Data;
+using SportCourt.Web.Models;
+using SportCourt.Web.Models.Reports;
+using SportCourt.Web.Services.Reports;
+
+var checks = 0;
+void Check(bool condition, string name) {
+    if (!condition) throw new Exception("FAILED: " + name);
+    Console.WriteLine("PASS: " + name); checks++;
+}
+var first = new DateOnly(2035, 1, 31); var last = first.AddDays(1);
+Check(ReportDates.Validate(first, first) is null, "same-day range accepted");
+Check(ReportDates.Validate(first, first.AddDays(365)) is null, "366 inclusive days accepted");
+Check(ReportDates.Validate(first, first.AddDays(366)) is not null, "367 inclusive days rejected");
+Check(ReportDates.Validate(last, first) is not null, "reversed dates rejected");
+Check(ReportDates.Validate(DateOnly.MinValue, DateOnly.MinValue) is not null && ReportDates.Validate(DateOnly.MaxValue, DateOnly.MaxValue) is not null, "overflow dates rejected");
+var bounds = ReportDates.Bounds(first, last);
+Check(bounds.Start.UtcDateTime == new DateTime(2035, 1, 30, 17, 0, 0) && bounds.End.UtcDateTime == new DateTime(2035, 2, 1, 17, 0, 0), "Vietnam inclusive bounds map to exclusive UTC next day");
+Check(ReportDates.VietnamDate(bounds.Start.ToOffset(TimeSpan.FromHours(-5))) == first, "date conversion ignores stored offset");
+Check(ReportCsv.Cell("=HYPERLINK(1)").StartsWith("\"'="), "CSV formula neutralized");
+Check(ReportCsv.Cell("  +cmd").StartsWith("\"'"), "CSV formula after whitespace neutralized");
+Check(ReportCsv.Cell("a,\"b\"\nc") == "\"a,\"\"b\"\"\nc\"", "CSV commas quotes and newlines escaped");
+if (!args.Contains("--sql")) { Console.WriteLine($"{checks} analytics checks passed; use --sql for isolated SQL integration checks."); return; }
+var connection = Environment.GetEnvironmentVariable("SPORTCOURT_TEST_CONNECTION") ?? throw new Exception("Missing SPORTCOURT_TEST_CONNECTION");
+var target = new SqlConnectionStringBuilder(connection);
+if (target.InitialCatalog != "SportCourtManager" || target.DataSource != "127.0.0.1,14333") throw new Exception("Only local SportCourtManager at 127.0.0.1,14333 is allowed.");
+await using var db = new SportCourtDbContext(new DbContextOptionsBuilder<SportCourtDbContext>().UseSqlServer(connection).Options);
+await using var transaction = await db.Database.BeginTransactionAsync();
+try {
+    var baseline = await OverviewReader.ReadAsync(db, 7, asOf: bounds.Start.AddHours(20));
+    Check(!(await db.Database.GetPendingMigrationsAsync()).Any(), "database migrations already applied");
+    var tag = Guid.NewGuid().ToString("N")[..10];
+    var sportIds = await db.Sports.OrderBy(s => s.Id).Select(s => s.Id).Take(2).ToListAsync();
+    async Task<Court> Court(int sport, string status) {
+        var n = (await db.Courts.Where(c => c.SportId == sport && c.FootballTeamSize == null).MaxAsync(c => (int?)c.CourtNumber) ?? 0) + 1;
+        var c = new Court { SportId = sport, CourtNumber = n, Name = "Fixture " + tag, HourlyRate = 100000m, Status = status, CreatedAt = bounds.Start };
+        db.Courts.Add(c); await db.SaveChangesAsync(); return c;
+    }
+    var court = await Court(sportIds[0], "inactive"); var other = await Court(sportIds[1], "active");
+    var phone = "09" + Random.Shared.Next(10000000, 99999999);
+    while (await db.Customers.AnyAsync(c => c.Phone == phone)) phone = "09" + Random.Shared.Next(10000000, 99999999);
+    var customer = new Customer { FullName = "Khách mẫu phân tích", Phone = phone, CreatedAt = bounds.Start };
+    db.Customers.Add(customer); await db.SaveChangesAsync();
+    var now = bounds.Start.AddHours(20); var index = 0;
+    async Task<Booking> Book(DateTimeOffset created, DateTimeOffset play, int hours, string state, decimal total, Court? selected = null) {
+        var b = new Booking { BookingCode = "AN-" + tag + (++index), CourtId = (selected ?? court).Id, CustomerId = customer.Id, CreatedAt = created, StartsAt = play, EndsAt = play.AddHours(hours), Status = state, TotalAmount = total };
+        db.Bookings.Add(b); await db.SaveChangesAsync(); return b;
+    }
+    void Pay(Booking b, decimal amount, string method, DateTimeOffset paid) => db.Payments.Add(new Payment { BookingId = b.Id, Amount = amount, Method = method, PaidAt = paid });
+    var a = await Book(bounds.Start, bounds.Start.AddHours(8), 2, "confirmed", 300000);
+    Pay(a, 90000, "vnpay", bounds.Start.AddSeconds(-1)); Pay(a, 60000, "cash", bounds.Start.ToUniversalTime()); Pay(a, 150000, "transfer", bounds.End);
+    var b = await Book(bounds.Start.AddDays(-1), bounds.Start.AddDays(1).AddHours(10), 1, "completed", 200000);
+    Pay(b, 200000, "transfer", bounds.End.AddSeconds(-1).ToOffset(TimeSpan.FromHours(-5)));
+    var c = await Book(bounds.Start.AddDays(1), bounds.Start.AddDays(1).AddHours(16), 1, "cancelled", 100000);
+    Pay(c, 30000, "vnpay", bounds.Start.AddDays(1)); Pay(c, 20000, "cash", bounds.End);
+    await Book(now.AddMinutes(-20), bounds.Start.AddDays(1).AddHours(14), 1, "pending", 100000);
+    await Book(now.AddMinutes(-20).AddSeconds(1), bounds.Start.AddHours(21), 1, "pending", 100000);
+    var f = await Book(bounds.Start.AddDays(-2), bounds.End.AddHours(12), 1, "confirmed", 50000);
+    Pay(f, 50000, "cash", bounds.Start.AddHours(15));
+    var g = await Book(bounds.Start.AddHours(23), bounds.Start.AddDays(1).AddHours(12), 1, "confirmed", 100000);
+    Pay(g, 30000, "vnpay", bounds.Start.AddDays(1).AddHours(1));
+    var h = await Book(bounds.Start, bounds.Start.AddHours(10), 1, "confirmed", 250000, other);
+    Pay(h, 250000, "cash", bounds.Start.AddHours(12));
+    db.VnpayPaymentAttempts.Add(new VnpayPaymentAttempt { BookingId = g.Id, TxnRef = "AN-" + tag, Amount = 100000, Status = "pending", CreatedAt = bounds.Start, ExpiresAt = bounds.End });
+    await db.SaveChangesAsync();
+    var scope = new ReportScope(first, last, CourtId: court.Id);
+    var report = await AnalyticsReader.ReadAsync(db, scope, asOf: now);
+    Check(report.Totals.ReceivedAmount == 370000m && report.ReceivedTransactions == 5, "cash totals exclude attempts and outside-boundary payments without duplicate joins");
+    Check(report.Totals.VnpayReceivedAmount == 60000m && report.Totals.OtherReceivedAmount == 310000m, "VNPay is a subset of total cash");
+    Check(report.CreatedBookings == 5 && report.Totals.ConfirmedBookings == 2 && report.Totals.PendingBookings == 2 && report.Totals.CancelledBookings == 1, "booking counts use creation dates not payment or play dates");
+    Check(report.Totals.RemainingAmount == 70000m, "current remaining uses all payments even after reporting period");
+    Check(report.CancelledReceivedAmount == 30000m && report.CancelledPaidBookings == 1, "cancelled-order cash retained and flagged separately");
+    Check(report.ExpiredPendingBookings == 1, "backend deadline boundary is inclusive and remains read only");
+    Check(report.BookedHours == 4 && report.Courts.Single().PlayedBookings == 3, "play-date hours exclude pending cancelled and out-of-range play");
+    Check(report.Courts.Single().CourtId == court.Id, "inactive court history is included");
+    Check(report.Periods[0].Amount == 110000 && report.Periods[1].Amount == 260000, "cash buckets honor Vietnam day across mixed stored offsets");
+    Check(report.Methods.Sum(m => m.Amount) == report.Periods.Sum(p => p.Amount) && report.Courts.Sum(r => r.Received) == report.Totals.ReceivedAmount, "method period and court totals reconcile");
+    var monthly = await AnalyticsReader.ReadAsync(db, scope with { Group = "month" }, asOf: now);
+    Check(monthly.Periods.Count == 2 && monthly.Periods[0].Date == new DateOnly(2035, 1, 1) && monthly.Totals == report.Totals, "monthly aggregation preserves totals and handles partial months");
+    var empty = await AnalyticsReader.ReadAsync(db, new(first.AddDays(5), first.AddDays(7), CourtId: court.Id), asOf: now);
+    Check(empty.Periods.Count == 3 && empty.Periods.All(p => p.Amount == 0) && empty.CreatedBookings == 0 && empty.BookedHours == 0, "zero-data range fills dates without fake activity");
+    var otherReport = await AnalyticsReader.ReadAsync(db, scope with { SportId = other.SportId, CourtId = other.Id }, asOf: now);
+    Check(otherReport.Totals.ReceivedAmount == 250000 && otherReport.CreatedBookings == 1, "sport and court filters scope every metric");
+    var incompatible = await AnalyticsReader.ReadAsync(db, scope with { SportId = other.SportId }, asOf: now);
+    Check(incompatible.Totals.ReceivedAmount == 0 && incompatible.Courts.Count == 0, "incompatible scope cannot leak another sport");
+    var page = (PaymentReportPageModel)((ViewResult)await new ReportsController(db).Index(first, last, other.SportId, court.Id, "day", default)).Model!;
+    Check(page.Error is not null && page.Report is null, "controller rejects incompatible court and sport");
+    Check(await new ReportsController(db).Export(first, first.AddDays(366), null, null, "day", default) is BadRequestObjectResult, "export rejects oversized dates");
+    Check(await new ReportsController(db).Export(first, last, null, null, "week", default) is BadRequestObjectResult, "export rejects unsupported grouping");
+    var exported = (FileContentResult)await new ReportsController(db).Export(first, last, null, court.Id, "day", default);
+    Check(exported.ContentType.StartsWith("text/csv") && exported.FileContents.Take(3).SequenceEqual(new byte[] {239,187,191}) && Encoding.UTF8.GetString(exported.FileContents).Contains("370000"), "CSV exports actual scoped totals with UTF8 BOM");
+    var overview = await OverviewReader.ReadAsync(db, 7, asOf: now);
+    Check(overview.TodayRevenue - baseline.TodayRevenue == 360000, "overview today cash matches report-day semantics");
+    Check(overview.TodayPlayingBookings - baseline.TodayPlayingBookings == 2 && overview.TodayBookedHours - baseline.TodayBookedHours == 3, "overview play-date totals match schedule");
+    Check(overview.PendingBookings - baseline.PendingBookings == 1 && overview.ExpiredPending - baseline.ExpiredPending == 1, "overview separates valid and expired pending holds");
+    Check(overview.UncompletedBookings - baseline.UncompletedBookings == 2 && overview.CancelledPaidBookings - baseline.CancelledPaidBookings == 1 && overview.CancelledReceived - baseline.CancelledReceived == 50000, "overview exceptions use current balances across all dates");
+    Check(overview.TodayScheduleCount - baseline.TodayScheduleCount == 3, "today schedule includes valid hold and confirmed sessions");
+    var fixture = db.Bookings.AsNoTracking().Where(x => x.CourtId == court.Id || x.CourtId == other.Id);
+    Check(await BookingAttention.Filter(db, fixture, "ended-paid", now).CountAsync() == 2 && await BookingAttention.Filter(db, fixture, "ended-unpaid", now).CountAsync() == 0, "attention filters match ended and paid criteria");
+    Check(await BookingAttention.Filter(db, fixture, "cancelled-paid", now).CountAsync() == 1 && await BookingAttention.Filter(db, fixture, "expired-pending", now).CountAsync() == 1, "attention filters match cancelled and expired criteria");
+    var attentionResult = (ViewResult)await new AdminBookingsController(db).Index(null, court.Id, null, false, null, null, default, "cancelled-paid");
+    var attentionRows = ((AdminBookingsIndexViewModel)attentionResult.Model!).Bookings;
+    Check(attentionRows.Count == 1 && attentionRows.Single().Id == c.Id && attentionRows.Single().PaidAmount == 50000, "booking drill-down returns matching rows and all payments in a bulk projection");
+    Check(await db.Bookings.Where(x => x.Id == c.Id).Select(x => x.Status).SingleAsync() == "cancelled", "readers do not mutate booking status");
+} finally { await transaction.RollbackAsync(); Console.WriteLine("Rolled back all analytics SQL fixtures."); }
+Console.WriteLine($"{checks} analytics checks passed.");

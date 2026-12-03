@@ -35,6 +35,10 @@
     <link rel="stylesheet" href="~/lib/phosphor-light/icons.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-navigation.css" asp-append-version="true" />
+    @if (controller is "AdminHome" or "Reports")
+    {
+        <link rel="stylesheet" href="~/css/analytics.css" asp-append-version="true" />
+    }
 </head>
 <body class="admin">
     <noscript><style>
